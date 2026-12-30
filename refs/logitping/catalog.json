@@ -1,0 +1,185 @@
+{
+  "prompt": "Generate a sequence of 512 integers in the closed interval [1, 355], choosing each intuitively. Repetition is allowed; do not sort. Output only integers separated by spaces, with no numbering, explanation, code, or punctuation. Do not use tools.",
+  "refs": [
+    {
+      "id": "gpt-6.2-astra",
+      "provider": "openai",
+      "route": "gpt-6.2-astra",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 32768,
+      "collectedAt": "2026-11-18T23:33:59.984Z",
+      "corpusSha256": "0a49c2ace8e2ac9e94bef896019d85c4b55fd013f5db3e4da755962ebeae5b3f"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "openai",
+      "route": "gpt-6.2-sol",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 32768,
+      "collectedAt": "2026-11-18T23:33:59.984Z",
+      "corpusSha256": "0a49c2ace8e2ac9e94bef896019d85c4b55fd013f5db3e4da755962ebeae5b3f"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "provider": "openai",
+      "route": "gpt-6.1-sol",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-11-06T22:22:10.199Z",
+      "corpusSha256": "74df5aa4c36a4ea42eba4ab3822d5dba8e988d4b24533832736591d9df070381"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "provider": "openai",
+      "route": "gpt-6.1-terra",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-11-06T22:22:10.199Z",
+      "corpusSha256": "74df5aa4c36a4ea42eba4ab3822d5dba8e988d4b24533832736591d9df070381"
+    },
+    {
+      "id": "gpt-6-sol",
+      "provider": "openai",
+      "route": "gpt-6-sol",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-11-06T22:22:10.199Z",
+      "corpusSha256": "74df5aa4c36a4ea42eba4ab3822d5dba8e988d4b24533832736591d9df070381"
+    },
+    {
+      "id": "gpt-6-luna",
+      "provider": "openai",
+      "route": "gpt-6-luna",
+      "apiFormat": "responses",
+      "tokenLimitField": "max_output_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-11-06T22:22:10.199Z",
+      "corpusSha256": "74df5aa4c36a4ea42eba4ab3822d5dba8e988d4b24533832736591d9df070381"
+    },
+    {
+      "id": "gpt-6-astra",
+      "provider": "openai",
+      "route": "gpt-6-astra",
+      "apiFormat": "chat-completions",
+      "tokenLimitField": "max_completion_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-11-06T22:22:10.199Z",
+      "corpusSha256": "74df5aa4c36a4ea42eba4ab3822d5dba8e988d4b24533832736591d9df070381"
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "provider": "openrouter",
+      "route": "anthropic/claude-sonnet-5.5",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "claude-opus-5.5",
+      "provider": "openrouter",
+      "route": "anthropic/claude-opus-5.5",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "claude-fable-5.1",
+      "provider": "openrouter",
+      "route": "anthropic/claude-fable-5.1",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "claude-fable-5.2",
+      "provider": "openrouter",
+      "route": "anthropic/claude-fable-5.2",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 16384,
+      "collectedAt": "2026-11-11T13:08:34.175Z",
+      "corpusSha256": "cb4da985e4067620f7e984eed4e3e0fa783776f6f96bc4b190ea0d8b1773685f"
+    },
+    {
+      "id": "claude-opus-5",
+      "provider": "openrouter",
+      "route": "anthropic/claude-opus-5",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "claude-sonnet-5",
+      "provider": "openrouter",
+      "route": "anthropic/claude-sonnet-5",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "claude-fable-5",
+      "provider": "openrouter",
+      "route": "anthropic/claude-fable-5",
+      "apiFormat": "messages",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 8192,
+      "collectedAt": "2026-10-03T10:19:52.961Z",
+      "corpusSha256": "163709a6a44653bd0d9e12ab6114687305487845428dfcb163e57f0ab17fe225"
+    },
+    {
+      "id": "gemini-4-argon",
+      "provider": "google",
+      "route": "gemini-4-argon",
+      "apiFormat": "chat-completions",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 32768,
+      "collectedAt": "2026-10-21T23:38:01.740Z",
+      "corpusSha256": "a1dcbf342056bf36db7dfa24d1b3b3a2844d51b486cf001c1c098b90e600e0e3"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "provider": "google",
+      "route": "gemini-4-carbon",
+      "apiFormat": "chat-completions",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 32768,
+      "collectedAt": "2026-11-11T13:08:34.175Z",
+      "corpusSha256": "cb4da985e4067620f7e984eed4e3e0fa783776f6f96bc4b190ea0d8b1773685f"
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "provider": "google",
+      "route": "gemini-4-hydrogen",
+      "apiFormat": "chat-completions",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 65536,
+      "collectedAt": "2026-11-13T22:24:18.555Z",
+      "corpusSha256": "71d2cd1615a8dd4473696752e8eb0b8ba35e0df226154b2cd6a9028e1c22f7fc"
+    },
+    {
+      "id": "gemini-4-neon",
+      "provider": "google",
+      "route": "gemini-4-neon",
+      "apiFormat": "chat-completions",
+      "tokenLimitField": "max_tokens",
+      "maxTokens": 65536,
+      "collectedAt": "2026-11-19T22:49:17.038Z",
+      "corpusSha256": "dff2abd244a6b7ed281930ca8e4da8c17897e0732ae85d15978e8d7d20ed3a94"
+    }
+  ]
+}

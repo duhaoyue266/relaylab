@@ -1,0 +1,4662 @@
+[
+  {
+    "seed": 1000,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 42,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825691,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 0,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 1,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 0,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 29,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 70,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 86,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 58,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 95,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.07142857142857142,
+          "alarm": 3,
+          "abstain": 18,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.031746031746031744,
+          "alarm": 7,
+          "abstain": 18,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02619047619047619,
+          "alarm": 7,
+          "abstain": 6,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 10,
+        "alarm": 10,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 64,
+        "alarm": 64,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 1,
+        "alarm": 1,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 13,
+        "alarm": 13,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 1,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 12,
+        "alarm": 12,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 71,
+        "alarm": 71,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 4,
+        "alarm": 4,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 61,
+        "alarm": 61,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 99,
+          "mixed": 1,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 1,
+          "different": 98,
+          "abstain": 1
+        },
+        "mixed": {
+          "consistent": 503,
+          "mixed": 1496,
+          "different": 0,
+          "abstain": 1
+        },
+        "config": {
+          "consistent": 61,
+          "mixed": 16,
+          "different": 0,
+          "abstain": 23
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 1,
+        "n": 100,
+        "limits": [
+          0.000512801416262292,
+          0.046559811453538914
+        ]
+      },
+      "tp": {
+        "k": 98,
+        "n": 100,
+        "limits": [
+          0.9383807996039593,
+          0.9964348473967433
+        ]
+      },
+      "mix": {
+        "k": 1496,
+        "n": 2000,
+        "limits": [
+          0.7315177626063175,
+          0.7639421004238249
+        ]
+      },
+      "cover": {
+        "k": 2198,
+        "n": 2200,
+        "limits": [
+          0.9971410682942327,
+          0.9998384483675479
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "a5ea9d6d36973a4e8cb7296f7b5871ab46d557c6d373e32dbcf5daf020b5c5dc",
+    "missing": 100
+  },
+  {
+    "seed": 1001,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 38,
+    "families": 11,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825690,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 2,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 0,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 2,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 29,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 60,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 78,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 65,
+          "abstain": 2,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 96,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 98,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 99,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05263157894736842,
+          "alarm": 5,
+          "abstain": 31,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.03508771929824561,
+          "alarm": 6,
+          "abstain": 5,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02368421052631579,
+          "alarm": 9,
+          "abstain": 6,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 11,
+        "alarm": 11,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 76,
+        "alarm": 76,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 14,
+        "alarm": 14,
+        "abstain": 2
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 15,
+        "alarm": 15,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 80,
+        "alarm": 80,
+        "abstain": 2
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 7,
+        "alarm": 7,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 88,
+        "alarm": 88,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 99,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 1
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 100,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 439,
+          "mixed": 1549,
+          "different": 0,
+          "abstain": 12
+        },
+        "config": {
+          "consistent": 54,
+          "mixed": 17,
+          "different": 0,
+          "abstain": 29
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 99,
+        "limits": [
+          0,
+          0.029806673773350886
+        ]
+      },
+      "tp": {
+        "k": 100,
+        "n": 100,
+        "limits": [
+          0.9704869503929601,
+          1
+        ]
+      },
+      "mix": {
+        "k": 1549,
+        "n": 2000,
+        "limits": [
+          0.7585857117787783,
+          0.7898159872545046
+        ]
+      },
+      "cover": {
+        "k": 2187,
+        "n": 2200,
+        "limits": [
+          0.9906215727651427,
+          0.9965013053852713
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "bbf67a2f5a7fef514449732018a464f410dde80154d921659c3e5c9da7110f44",
+    "missing": 100
+  },
+  {
+    "seed": 1002,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 35,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825689,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 2,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 3,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 4,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 33,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 66,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 81,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 65,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 96,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 99,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 98,
+          "abstain": 2,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05714285714285714,
+          "alarm": 8,
+          "abstain": 19,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 13,
+          "abstain": 19,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.022857142857142857,
+          "alarm": 13,
+          "abstain": 7,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 13,
+        "alarm": 13,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 61,
+        "alarm": 61,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 2
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 9,
+        "alarm": 9,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 96,
+        "alarm": 96,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 1,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 11,
+        "alarm": 11,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 84,
+        "alarm": 84,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 1,
+          "different": 99,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 499,
+          "mixed": 1496,
+          "different": 0,
+          "abstain": 5
+        },
+        "config": {
+          "consistent": 70,
+          "mixed": 14,
+          "different": 0,
+          "abstain": 16
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 99,
+        "n": 100,
+        "limits": [
+          0.9534401885464611,
+          0.9994871985837377
+        ]
+      },
+      "mix": {
+        "k": 1496,
+        "n": 2000,
+        "limits": [
+          0.7315177626063175,
+          0.7639421004238249
+        ]
+      },
+      "cover": {
+        "k": 2195,
+        "n": 2200,
+        "limits": [
+          0.9952273332317836,
+          0.999104063961023
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "3cc51cba781bf4a1f8bbfffbc7d966c2ddff874df06b0d3e60176c2880639810",
+    "missing": 100
+  },
+  {
+    "seed": 1003,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 36,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825688,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 0,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 2,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 5,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 38,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 74,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 93,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 69,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 99,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 98,
+          "abstain": 2,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 5,
+          "abstain": 24,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.027777777777777776,
+          "alarm": 12,
+          "abstain": 10,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 16,
+          "abstain": 6,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 16,
+        "alarm": 16,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 67,
+        "alarm": 67,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 15,
+        "alarm": 15,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 60,
+        "alarm": 60,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 2,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 10,
+        "alarm": 10,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 60,
+        "alarm": 60,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 18,
+        "alarm": 18,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 85,
+        "alarm": 85,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 2,
+          "different": 98,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 468,
+          "mixed": 1525,
+          "different": 0,
+          "abstain": 7
+        },
+        "config": {
+          "consistent": 61,
+          "mixed": 18,
+          "different": 0,
+          "abstain": 21
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 98,
+        "n": 100,
+        "limits": [
+          0.9383807996039593,
+          0.9964348473967433
+        ]
+      },
+      "mix": {
+        "k": 1525,
+        "n": 2000,
+        "limits": [
+          0.7463182013519155,
+          0.778109858272453
+        ]
+      },
+      "cover": {
+        "k": 2193,
+        "n": 2200,
+        "limits": [
+          0.9940319336198677,
+          0.9985057521797338
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "7b608f1b3ccbf7286b77dac42d5c7308eca10fec7e7797b6ef09b079bb6ce53e",
+    "missing": 100
+  },
+  {
+    "seed": 1004,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 43,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825695,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 1,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 2,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 6,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 30,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 63,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 93,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 68,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 98,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05813953488372093,
+          "alarm": 6,
+          "abstain": 19,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.031007751937984496,
+          "alarm": 12,
+          "abstain": 16,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 16,
+          "abstain": 7,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 9,
+        "alarm": 9,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 52,
+        "alarm": 52,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 92,
+        "alarm": 92,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 9,
+        "alarm": 9,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 53,
+        "alarm": 53,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 12,
+        "alarm": 12,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 62,
+        "alarm": 62,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 28,
+        "alarm": 28,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 96,
+        "alarm": 96,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 100,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 486,
+          "mixed": 1511,
+          "different": 0,
+          "abstain": 3
+        },
+        "config": {
+          "consistent": 61,
+          "mixed": 17,
+          "different": 0,
+          "abstain": 22
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 100,
+        "n": 100,
+        "limits": [
+          0.9704869503929601,
+          1
+        ]
+      },
+      "mix": {
+        "k": 1511,
+        "n": 2000,
+        "limits": [
+          0.7391701301448808,
+          0.7712732890826922
+        ]
+      },
+      "cover": {
+        "k": 2197,
+        "n": 2200,
+        "limits": [
+          0.9964794167107869,
+          0.9996282221437776
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "1752111f3115b4ab184464320df618eff94d8407abb94eef5a6a0b28ae421bf7",
+    "missing": 100
+  },
+  {
+    "seed": 1005,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 40,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825694,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 6,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 4,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 2,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 40,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 82,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 91,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 78,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 99,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 9,
+          "abstain": 17,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.025,
+          "alarm": 20,
+          "abstain": 5,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 17,
+          "abstain": 2,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 23,
+        "alarm": 23,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 73,
+        "alarm": 73,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 22,
+        "alarm": 22,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 78,
+        "alarm": 78,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 3,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 24,
+        "alarm": 24,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 73,
+        "alarm": 73,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 5,
+        "alarm": 5,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 75,
+        "alarm": 75,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 3,
+          "different": 97,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 427,
+          "mixed": 1569,
+          "different": 0,
+          "abstain": 4
+        },
+        "config": {
+          "consistent": 74,
+          "mixed": 14,
+          "different": 0,
+          "abstain": 12
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 97,
+        "n": 100,
+        "limits": [
+          0.92428920625017,
+          0.9917741708923473
+        ]
+      },
+      "mix": {
+        "k": 1569,
+        "n": 2000,
+        "limits": [
+          0.7688224246985611,
+          0.7995572750506005
+        ]
+      },
+      "cover": {
+        "k": 2196,
+        "n": 2200,
+        "limits": [
+          0.9958441808846035,
+          0.9993787154235162
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "caf495e1352c9d5c731b74d38e95f6c9f5644b6dac9377befa806d596b0c3dc6",
+    "missing": 100
+  },
+  {
+    "seed": 1006,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 36,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825693,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 3,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 3,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 3,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 33,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 61,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 88,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 63,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 93,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 99,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 95,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05555555555555555,
+          "alarm": 7,
+          "abstain": 21,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.037037037037037035,
+          "alarm": 10,
+          "abstain": 10,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.025,
+          "alarm": 15,
+          "abstain": 4,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 11,
+        "alarm": 11,
+        "abstain": 2
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 58,
+        "alarm": 58,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 2
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 18,
+        "alarm": 18,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 71,
+        "alarm": 71,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 97,
+        "alarm": 97,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 15,
+        "alarm": 15,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 68,
+        "alarm": 68,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 2
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 43,
+        "alarm": 43,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 98,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 2
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 100,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 420,
+          "mixed": 1572,
+          "different": 0,
+          "abstain": 8
+        },
+        "config": {
+          "consistent": 67,
+          "mixed": 10,
+          "different": 0,
+          "abstain": 23
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 98,
+        "limits": [
+          0,
+          0.030106198694773108
+        ]
+      },
+      "tp": {
+        "k": 100,
+        "n": 100,
+        "limits": [
+          0.9704869503929601,
+          1
+        ]
+      },
+      "mix": {
+        "k": 1572,
+        "n": 2000,
+        "limits": [
+          0.7703590538151173,
+          0.8010173432858616
+        ]
+      },
+      "cover": {
+        "k": 2190,
+        "n": 2200,
+        "limits": [
+          0.9923020998922017,
+          0.9975318995032197
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "19d4f6d381063e29b5254ead7ee1c5d1ec899c1f25597f4ae9e97da94fbe7a68",
+    "missing": 100
+  },
+  {
+    "seed": 1007,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 37,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825692,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 1,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 7,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 6,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 43,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 76,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 89,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 62,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 6,
+          "abstain": 17,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.02252252252252252,
+          "alarm": 19,
+          "abstain": 13,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02,
+          "alarm": 20,
+          "abstain": 6,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 16,
+        "alarm": 16,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 68,
+        "alarm": 68,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 16,
+        "alarm": 16,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 66,
+        "alarm": 66,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 21,
+        "alarm": 21,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 69,
+        "alarm": 69,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 15,
+        "alarm": 15,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 100,
+          "abstain": 0
+        },
+        "mixed": {
+          "consistent": 434,
+          "mixed": 1562,
+          "different": 0,
+          "abstain": 4
+        },
+        "config": {
+          "consistent": 58,
+          "mixed": 18,
+          "different": 0,
+          "abstain": 24
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 100,
+        "n": 100,
+        "limits": [
+          0.9704869503929601,
+          1
+        ]
+      },
+      "mix": {
+        "k": 1562,
+        "n": 2000,
+        "limits": [
+          0.7652381073629992,
+          0.7961492956986169
+        ]
+      },
+      "cover": {
+        "k": 2196,
+        "n": 2200,
+        "limits": [
+          0.9958441808846035,
+          0.9993787154235162
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "2f3dc98c085893d8df3e95159664bd6cd9885f9877c8a7d22d6aef97ca837b52",
+    "missing": 100
+  },
+  {
+    "seed": 1008,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 37,
+    "families": 12,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825667,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 1,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 1,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 1,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 32,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 74,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 82,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 70,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 99,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 99,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05405405405405406,
+          "alarm": 9,
+          "abstain": 22,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.02702702702702703,
+          "alarm": 9,
+          "abstain": 12,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.024324324324324326,
+          "alarm": 6,
+          "abstain": 7,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 20,
+        "alarm": 20,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 2
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 0,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 25,
+        "alarm": 25,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 66,
+        "alarm": 66,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 16,
+        "alarm": 16,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 60,
+        "alarm": 60,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 97,
+        "alarm": 97,
+        "abstain": 3
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 9,
+        "alarm": 9,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 33,
+        "alarm": 33,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 100,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 0
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 99,
+          "abstain": 1
+        },
+        "mixed": {
+          "consistent": 506,
+          "mixed": 1487,
+          "different": 0,
+          "abstain": 7
+        },
+        "config": {
+          "consistent": 69,
+          "mixed": 12,
+          "different": 0,
+          "abstain": 19
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 0,
+        "n": 100,
+        "limits": [
+          0,
+          0.02951304960703993
+        ]
+      },
+      "tp": {
+        "k": 99,
+        "n": 100,
+        "limits": [
+          0.9534401885464611,
+          0.9994871985837377
+        ]
+      },
+      "mix": {
+        "k": 1487,
+        "n": 2000,
+        "limits": [
+          0.7269293813653357,
+          0.7595403419551029
+        ]
+      },
+      "cover": {
+        "k": 2192,
+        "n": 2200,
+        "limits": [
+          0.9934483892941737,
+          0.998189291707611
+        ]
+      },
+      "gates": [
+        true,
+        true,
+        true
+      ]
+    },
+    "commitment": "8f0ee896a27523f9a29570c54ca12b44068bdc1b48ad62208b80fd37703a9064",
+    "missing": 100
+  },
+  {
+    "seed": 1009,
+    "noise": 0.08,
+    "reps": 100,
+    "algorithm": "stable-1",
+    "source": "合成模拟",
+    "n": 2500,
+    "useful": 30,
+    "families": 11,
+    "calibration": {
+      "threshold": 0.1,
+      "n": 60,
+      "total": 60,
+      "rank": 58
+    },
+    "power": {
+      "seed": 825666,
+      "rows": [
+        {
+          "rate": 0,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 7,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 2,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 0,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 0,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 36,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 65,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 5,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 79,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 70,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 97,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 10,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 99,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 89,
+          "abstain": 1,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 20,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 30,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 50,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": 100,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 100,
+          "abstain": 0,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 1,
+          "threshold": 0.05,
+          "alarm": 17,
+          "abstain": 24,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 3,
+          "threshold": 0.03333333333333333,
+          "alarm": 14,
+          "abstain": 13,
+          "n": 100
+        },
+        {
+          "rate": -1,
+          "rounds": 5,
+          "threshold": 0.02666666666666667,
+          "alarm": 10,
+          "abstain": 5,
+          "n": 100
+        }
+      ],
+      "rule": "excess-1",
+      "calibration": 60
+    },
+    "curves": [
+      {
+        "pattern": "block",
+        "rate": 5,
+        "n": 100,
+        "mixed": 30,
+        "alarm": 30,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 10,
+        "n": 100,
+        "mixed": 65,
+        "alarm": 65,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 20,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "block",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "block",
+        "rate": 50,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 2
+      },
+      {
+        "pattern": "random",
+        "rate": 0,
+        "n": 100,
+        "mixed": 2,
+        "alarm": 2,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 5,
+        "n": 100,
+        "mixed": 24,
+        "alarm": 24,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 10,
+        "n": 100,
+        "mixed": 71,
+        "alarm": 71,
+        "abstain": 0
+      },
+      {
+        "pattern": "random",
+        "rate": 20,
+        "n": 100,
+        "mixed": 98,
+        "alarm": 98,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 30,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "random",
+        "rate": 100,
+        "n": 100,
+        "mixed": 0,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "session",
+        "rate": 5,
+        "n": 100,
+        "mixed": 30,
+        "alarm": 30,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 10,
+        "n": 100,
+        "mixed": 63,
+        "alarm": 63,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 20,
+        "n": 100,
+        "mixed": 95,
+        "alarm": 95,
+        "abstain": 0
+      },
+      {
+        "pattern": "session",
+        "rate": 30,
+        "n": 100,
+        "mixed": 97,
+        "alarm": 97,
+        "abstain": 3
+      },
+      {
+        "pattern": "session",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 5,
+        "n": 100,
+        "mixed": 2,
+        "alarm": 2,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 10,
+        "n": 100,
+        "mixed": 9,
+        "alarm": 9,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 20,
+        "n": 100,
+        "mixed": 97,
+        "alarm": 97,
+        "abstain": 1
+      },
+      {
+        "pattern": "switch",
+        "rate": 30,
+        "n": 100,
+        "mixed": 100,
+        "alarm": 100,
+        "abstain": 0
+      },
+      {
+        "pattern": "switch",
+        "rate": 50,
+        "n": 100,
+        "mixed": 99,
+        "alarm": 99,
+        "abstain": 1
+      }
+    ],
+    "summary": {
+      "matrix": {
+        "same": {
+          "consistent": 97,
+          "mixed": 2,
+          "different": 0,
+          "abstain": 1
+        },
+        "different": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 99,
+          "abstain": 1
+        },
+        "mixed": {
+          "consistent": 511,
+          "mixed": 1474,
+          "different": 0,
+          "abstain": 15
+        },
+        "config": {
+          "consistent": 53,
+          "mixed": 20,
+          "different": 0,
+          "abstain": 27
+        },
+        "unknown": {
+          "consistent": 0,
+          "mixed": 0,
+          "different": 0,
+          "abstain": 100
+        }
+      },
+      "fp": {
+        "k": 2,
+        "n": 99,
+        "limits": [
+          0.003601282830752968,
+          0.0622280956867187
+        ]
+      },
+      "tp": {
+        "k": 99,
+        "n": 100,
+        "limits": [
+          0.9534401885464611,
+          0.9994871985837377
+        ]
+      },
+      "mix": {
+        "k": 1474,
+        "n": 2000,
+        "limits": [
+          0.7203056484611017,
+          0.7531783100676447
+        ]
+      },
+      "cover": {
+        "k": 2183,
+        "n": 2200,
+        "limits": [
+          0.9884318408072279,
+          0.9950705004207285
+        ]
+      },
+      "gates": [
+        false,
+        true,
+        true
+      ]
+    },
+    "commitment": "8d3cf3f66663e02f91807c32412f26b91397529d9cd317b6f51e39188f4e5247",
+    "missing": 100
+  }
+]
