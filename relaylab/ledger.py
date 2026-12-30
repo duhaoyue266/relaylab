@@ -78,7 +78,7 @@ def reconcile(report, options):
     with localcontext() as context:
         context.prec=60
         for r in report['rows']:
-            if r['kind'] not in ('生成','验真') or r.get('side','relay')!=scope or (model and model!=r['model']):continue
+            if r['kind'] not in ('生成','验真','首次试连','兼容复测') or r.get('side','relay')!=scope or (model and model!=r['model']):continue
             row=meter(r['usage'],report['protocol'])
             a,c,b=row['input'],row['cache'],row['output']
             fee=net=diff=None

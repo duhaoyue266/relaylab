@@ -84,3 +84,12 @@ Chat、Gemini GenerateContent、Claude Messages 和 OpenAI Responses 已接入�
 
 ## 当前首页版本 trust-4
 以 [新版使用说明](docs/oneclick-v4.md) 为准。原有规则仅适用于各自历史批次。本次引入 12 道能力题、原厂自动配对、来源线索、联合评分和辅助指纹检查。入口仍为 http://127.0.0.1:18787/ 。完整离线回归可运行 python -m unittest test_engine test_policy test_auto test_grade test_routing test_lab test_desk test_audit -v 。
+
+## 交付诊断版 oneclick-5
+首页读取目录后可逐个选择 1–4 个型号。每个型号独立报告、单独判分，按选择顺序串行执行。费用提示包含备选协议的最大预算。只向已授权的同一渠道发出请求，不更换型号。相同密钥遇到认证失败、余额不足或限流时停止后续调度。手动停止可取消后续请求，在途调用仍可能结算。服务重启不会自动重放在途请求，重新输入密钥后可复测单个型号。
+
+- 根据明确的目录端点、目录格式和模型族选择候选协议。首个短文本兼作试连，成功后继续其余步骤。遇到 400、404、405、415、422、部分服务端故障或协议结构错误时按适用范围尝试其他协议，每个候选只试一次，合计最多三种。超时、权限、限流、重定向不自动复测。不因答案内容错误挑选更高分的协议。
+- 原接口失败保留在明细和对账中，不混入兼容协议的功能分母。复测通过只说明该入口能返回有效结构。错误正文仅在内存读取前 16 KiB，存储安全分类、参数名白名单、已知错误码及数字型 Retry-After，不留原文、密钥或请求头。
+- 已暂停、中止、服务中断或无有效交付样本的综合测评显示“测评未完成”，分数为空，未执行不计失败。历史报告读取时按相同展示规则解释，不改写原始记录。完整运行且样例回答错误仍按实际规则扣分。
+- 反向代理部署由 RELAYLAB_ORIGIN 指定完整外部来源，RELAYLAB_PREFIX 指定无尾斜杠的子路径，代理须剥离前缀、覆盖后端 Host 并自行执行访问控制。默认仍仅在本机使用。
+- 离线回归可运行 python -m unittest test_delivery test_engine test_policy test_auto test_grade test_routing test_lab test_desk test_audit -v。历史数据需自行指定 RELAYLAB_HISTORY_SOURCE。

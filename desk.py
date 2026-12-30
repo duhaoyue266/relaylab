@@ -4,7 +4,8 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import native,grade,automatic,engine
+from relaylab import native,grade,automatic,engine,diagnosis,queueing
+import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
 from relaylab.stats import latency_summary
@@ -30,7 +31,7 @@ def record(d,row):
 def archive():
     for data, in db.execute('select data from reports').fetchall():
         d=json.loads(data)
-        if d['state']=='运行中':
+        if d['state'] in ('运行中','排队中'):
             d['state']='异常中断，未重发'
             save(d)
     f=c.DEFAULT_HISTORY_SOURCE
@@ -51,7 +52,7 @@ archive()
 @app.middleware('http')
 async def guard(req:Request,next):
     host=f'127.0.0.1:{c.PORT}'
-    if req.headers.get('host')!=host or (req.method!='GET' and (req.headers.get('origin')!='http://'+host or req.headers.get('x-op')!=token)):
+    if req.headers.get('host')!=host or (req.method!='GET' and (req.headers.get('origin')!=os.environ.get('RELAYLAB_ORIGIN','http://'+host) or req.headers.get('x-op')!=token)):
         return JSONResponse({},403)
     res=await next(req)
     res.headers.update({'Cache-Control':'no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"})
@@ -64,7 +65,7 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')).replace('OP_TOKEN',token))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')).replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
@@ -73,6 +74,7 @@ async def reports():
         rows=[r for r in d['rows'] if r['kind']=='生成']
         d['grade']=grade.score(d)
         if d.get('check'):d['grade']=grade.integrated(d,d['grade'])
+        diagnosis.annotate(d)
         d['latency']=latency_summary([r['ms'] for r in rows if r['result']=='通过' and r['ms']!=None])
     return out
 
@@ -100,6 +102,7 @@ async def consume(resp,p,r,start):
     r['signals']=sorted({label for k,label in engine.SIGNALS.items() if k in resp.headers})
     if not resp.is_success:
         r['result']='HTTP '+str(resp.status_code)
+        await diagnosis.error_info(resp,r)
         return {},{}
     stream='text/event-stream' in resp.headers.get('content-type','')
     lines=[]
@@ -126,6 +129,8 @@ async def consume(resp,p,r,start):
         obj=json.loads(''.join(lines))
         parsed=adapter.parse_response(resp.status_code,obj)
         r['usage']=usage(obj.get('usage') or obj.get('usageMetadata'))
+    if obj.get('error') or parsed.get('error'):
+        r['diagnosis']=diagnosis.category(resp.status_code,str(obj.get('error') or parsed.get('error'))[:4096])
     r['stream']=stream
     return parsed,obj
 
@@ -159,14 +164,15 @@ def verify(p,r,out,obj,expected,tool,arg,stream,body):
         except ValueError:return 'JSON 无效'
     return '通过' if answer==expected else '内容不符'
 
-async def run(d,url,key,event,base=None):
+async def run(d,url,key,event,base=None,stage=None):
     p=d['protocol']
     live=d['mode']=='真实调用'
     try:
         async with httpx.AsyncClient(timeout=45,trust_env=False) as client:
             for model in d['models']:
                 fails=0
-                for t in d['plan']:
+                plan=d['plan'][:1] if stage=='probe' else d['plan'][1:] if stage=='rest' else d['plan']
+                for t in plan:
                     kind=t['task_type']
                     seed=secrets.randbits(48)
                     if kind=='auxiliary':
@@ -209,7 +215,7 @@ async def run(d,url,key,event,base=None):
                         tool=kind=='tool_roundtrip' and idx==0
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
-                        r.update(task=kind,index=t.get('index'))
+                        r.update(task=kind,index=t.get('index'),protocol=p,attempt=len(d['rows'])+1)
                         if kind=='auxiliary':r['kind']='验真'
                         if kind=='ability':
                             r['seed']=seed+t['index']
@@ -237,16 +243,25 @@ async def run(d,url,key,event,base=None):
                                     if isinstance(returned,str) and returned:
                                         r['model_match']=returned==model
                                         r['version_hash']=hashlib.sha256(returned.encode()).hexdigest()[:16]
-                                if r['status']==200:
+                                if r['status']==200 and not out.get('terminal_state') and not out.get('content'):
+                                    r.setdefault('diagnosis','响应解析失败')
+                                if r['status']==200 and r.get('diagnosis'):
+                                    r['result']='接口错误'
+                                elif r['status']==200:
                                     if kind=='auxiliary':out['content']=engine.secondary.normalize(out.get('content') or '')
                                     r['result']=verify(p,r,out,obj,expected,tool,s.get('tool_arg_value'),stream,body)
                                 elif r['result']=='发送中':r['result']='非预期状态'
-                        except (TimeoutError,httpx.TimeoutException):r['result']='响应后超时' if r['status'] else '响应前超时'
-                        except Exception:r['result']='连接或解析失败'
+                        except (TimeoutError,httpx.TimeoutException):
+                            r.update(result='响应后超时' if r['status'] else '响应前超时',networkTimeout=True,diagnosis='请求超时')
+                        except json.JSONDecodeError:
+                            r.update(result='连接或解析失败',diagnosis='响应解析失败')
+                        except Exception:
+                            r.update(result='连接或解析失败',diagnosis='响应解析失败' if r['status'] else '连接失败')
                         r['ms']=round((time.monotonic()-start)*1000,1)
                         save(d)
+                        if stage=='probe':return
                         fails=fails+1 if not engine.valid(r) else 0
-                        if fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
+                        if r.get('diagnosis') in diagnosis.BLOCK or fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
                             d['state']='安全暂停';return
                         if r['result']!='通过':break
             if base and any(r['result']=='通过' for r in d['rows']):
@@ -254,7 +269,7 @@ async def run(d,url,key,event,base=None):
             d['state']='已停止' if event.is_set() else ('安全暂停' if d.get('probePaused') else '已完成')
     except Exception:d['state']='执行异常'
     finally:
-        active.pop(d['id'],None)
+        if not stage:active.pop(d['id'],None)
         save(d)
 
 resolve_catalogue=automatic.register(app,db)
@@ -268,8 +283,14 @@ async def start(req:Request):
     base=None
     if auto:
         if mode=='真实调用':
-            url,check,base=resolve_catalogue(x)
-            x.update(url=url,protocol=check['protocol'])
+            if x.get('confirm') is not True:raise HTTPException(400,'请确认请求上限')
+            url,selected=resolve_catalogue(dict(x,_queue=True))
+            prior=[json.loads(row[0]) for row in db.execute("select data from reports where json_extract(data,'$.suite') is not null order by rowid desc")]
+            group,jobs=queueing.prepare(selected,url,mode,prior)
+            for d,_ in reversed(jobs):save(d)
+            event=active[group]=asyncio.Event()
+            asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))
+            return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
             check=dict(kind='dual',limit=78)
             base=automatic.demo_base()

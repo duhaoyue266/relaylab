@@ -159,12 +159,13 @@ def grade(d):
     fast=sum(r['ms']!=None and r['ms']<=1000*d['rules']['seconds'] for r in passed)
     add('业务交付',20,(len(passed)*.8+fast*.2)/6,f'{len(passed)} / 6 步通过，{fast} 步按时')
     clean=basic=0
-    for r in rows:
+    assessed=[r for r in rows if r['kind'] in ('生成','验真')]
+    for r in assessed:
         u=ledger.meter(r['usage'],d['protocol'])
         if not u['invalid'] and None not in (u['input'],u['output']):
             basic+=1
             clean+=not u['notes']
-    add('Token 计量',10,(7*basic+3*clean)/(10*max(len(rows),1)),f'{clean} / {len(rows)} 条完整一致')
+    add('Token 计量',10,(7*basic+3*clean)/(10*max(len(assessed),1)),f'{clean} / {len(assessed)} 条完整一致')
     bill=(d.get('settlements') or [{}])[-1].get('status','缺少结算流水')
     add('扣费核对',10,int(bill=='一致') if bill in ('一致','有差额') else None,bill)
     cover=sum(i['max'] for i in parts if i['included'])

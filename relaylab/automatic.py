@@ -3,7 +3,7 @@ import asyncio, hashlib, json, re, secrets, time
 from urllib.parse import urlsplit
 import httpx
 from fastapi import Request, HTTPException
-from . import enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
+from . import selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
 
 def target(value,confirmed=None):
     value=value.strip().rstrip('/')
@@ -15,21 +15,15 @@ def target(value,confirmed=None):
     return re.sub(r'/(?:v1beta|v1)(?:/models|/chat/completions|/messages|/responses)?$','',value)
 
 def protocol(row,fallback):
-    kinds=row.get('supported_endpoint_types') or row.get('supported_endpoints') or []
-    if isinstance(kinds,str):kinds=[kinds]
-    for kind in kinds:
-        k=str(kind).lower()
-        if 'responses' in k:return 'responses'
-        if 'anthropic' in k or 'messages' in k:return 'messages'
-        if 'gemini' in k or 'generatecontent' in k:return 'gemini'
-        if 'chat' in k or 'openai' in k:return 'chat'
+    kinds=selection.declared(row)
+    if kinds:return kinds[0]
     if row.get('type')=='model' and 'display_name' in row:return 'messages'
     if row.get('supportedGenerationMethods'):return 'gemini'
     if row.get('object')=='model' and fallback=='messages' and row.get('owned_by'):return 'chat'
     if 'codex' in row.get('id','').lower() and fallback=='chat':return 'responses'
     return fallback
 
-def catalogue(obj,default):
+def catalogue(obj,default,hints=None):
     gem='models' in obj and 'data' not in obj
     items=obj.get('models' if gem else 'data',[])
     models={}
@@ -41,10 +35,11 @@ def catalogue(obj,default):
         if gem:mid=mid.removeprefix('models/')
         if not re.fullmatch(r'[\w.-]+(?:/[\w.-]+)*',mid) or len(mid)>150 or '..' in mid or mid.startswith(('sk-','AIza')):continue
         if gem and row.get('supportedGenerationMethods') and 'generateContent' not in row['supportedGenerationMethods']:continue
+        if hints is not None:hints[mid]=selection.declared(row)
         models[mid]=protocol(row,'gemini' if gem else default)
     return models
 
-async def discover(url,key,confirmed=None):
+async def discover(url,key,confirmed=None,hints=None):
     root=target(url,confirmed)
     host=urlsplit(root).hostname
     await asyncio.to_thread(transport.check_destination,root,[host],allow_http=root.startswith("http://"))
@@ -52,24 +47,35 @@ async def discover(url,key,confirmed=None):
     google=host=='generativelanguage.googleapis.com' or '/v1beta' in url
     anthropic=host=='api.anthropic.com' or url.rstrip('/').endswith('/messages')
     default='messages' if anthropic else 'responses' if url.rstrip('/').endswith('/responses') else 'chat'
-    kinds=['gemini'] if google else ['messages'] if anthropic else [default,'messages','gemini']
+    kinds=[default,'messages','gemini']
+    if google:kinds=['gemini','chat','messages']
+    if anthropic:kinds=['messages','chat','gemini']
+    if host in {urlsplit(v).hostname for v in native.ROOT.values()}:kinds=kinds[:1]
+    previous=None
+    errors=[]
     async with httpx.AsyncClient(timeout=10,trust_env=False,follow_redirects=False) as client:
         for i,p in enumerate(kinds):
             path='/v1beta/models' if p=='gemini' else '/v1/models'
-            if i and p=='messages' and status==404:continue
+            if previous==path and errors and errors[-1] in (404,405,500,502,503):continue
+            previous=path
             async with client.stream('GET',root+path,headers=native.auth(p,key)) as res:
                 status=res.status_code
-                if status in (401,403,404,405):continue
+                if status in (401,403,404,405,500,502,503):
+                    errors.append(status)
+                    continue
                 if status!=200:raise HTTPException(400,'目录请求失败，HTTP '+str(status))
                 data=bytearray()
                 async for piece in res.aiter_bytes():
                     data.extend(piece)
                     if len(data)>4000000:raise ValueError()
-                obj=json.loads(data)
-                if not isinstance(obj,dict):raise ValueError()
-                found=catalogue(obj,p)
+                try:obj=json.loads(data)
+                except ValueError:continue
+                if not isinstance(obj,dict):continue
+                found=catalogue(obj,p,hints)
                 if found:return root,found
-    raise HTTPException(400,'未获得可用模型，请检查渠道地址、密钥和目录权限')
+    codes='、'.join(map(str,dict.fromkeys(errors)))
+    hint='请检查密钥与目录权限' if 401 in errors or 403 in errors else '请核对地址、版本前缀和渠道目录服务'
+    raise HTTPException(400,'未取得模型列表'+('（HTTP '+codes+'）' if codes else '')+'，'+hint)
 
 def references(db):
     runs=[json.loads(r[0]) for r in db.execute('select data from reference_runs order by rowid desc')]
@@ -95,34 +101,38 @@ def register(app,db):
         key=x.get('key','').strip()
         try:
             async with asyncio.timeout(22):
-                root,models=await discover(x['url'],key,x.get('httpConfirmed'))
+                hints={}
+                root,models=await discover(x['url'],key,x.get('httpConfirmed'),hints)
         except HTTPException:raise
         except Exception:raise HTTPException(400,'无法读取模型目录，请检查公网地址、HTTP 授权、网络及密钥')
         refs=references(db)
         options={}
         for model,p in models.items():
             if key in model or model.startswith(('-', '.', '_')):continue
-            kind,base=refs.get((p,model),('none',{}))
-            if enrollment.vendor(root,p):kind,base='enroll',{'id':'direct'}
-            if kind=='none' and community.match(p,model):
-                kind,base='public',community.match(p,model)
-            extra=6 if (p,model) in engine.secondary.DATA and kind!='enroll' else 0
-            options[model]=dict(protocol=p,kind=kind,base=base.get('id'),tokens=base.get('maxTokens',1024),normal=engine.profile(model,p)['output'],limit=extra+{'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind])
+            options[model]=selection.bundle(root,model,p,hints.get(model,[]),refs)
         ticket=secrets.token_urlsafe(24)
         while len(tickets)>=32:tickets.pop(next(iter(tickets)))
         tickets[ticket]=(time.monotonic(),root,hashlib.sha256(key.encode()).digest(),options)
-        return dict(ticket=ticket,models=[dict(id=k,limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal']) for k,v in options.items()])
+        return dict(ticket=ticket,models=[dict(id=k,limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal'],alternatives=len(v['plans'])-1) for k,v in options.items()])
     def resolve(x):
         try:
             stamp,url,key,models=tickets.pop(x['ticket'])
-            plan=models[x['models']]
+            requested=x['models']
+            names=requested if isinstance(requested,list) else [requested]
+            if not 1<=len(names)<=4 or len(set(names))!=len(names):raise ValueError()
             if time.monotonic()-stamp>=900 or key!=hashlib.sha256(x['key'].strip().encode()).digest():raise ValueError()
-            kind,base=references(db).get((plan['protocol'],x['models']),('none',{}))
-            if enrollment.vendor(url,plan['protocol']):kind,base='enroll',{'id':'direct'}
-            if plan['kind']=='public':
-                kind,base='public',community.match(plan['protocol'],x['models'])
-            if plan['kind']!=kind or plan['base']!=base.get('id'):raise ValueError()
-            return url,plan,base
+            refs=references(db)
+            selected=[]
+            for model in names:
+                opt=models[model]
+                checked=[]
+                for expected in opt['plans']:
+                    plan,base=selection.plan(url,model,expected['protocol'],refs)
+                    if expected!=plan:raise ValueError()
+                    checked.append((plan,base))
+                selected.append((model,opt,checked))
+            if x.get('_queue'):return url,selected
+            return url,*selected[0][2][0]
         except Exception:raise HTTPException(400,'目录已更新或过期，请刷新模型列表')
     return resolve
 

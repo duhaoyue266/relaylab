@@ -1,0 +1,71 @@
+"""A serial group of independent model reports, sharing only a stop event."""
+import asyncio,secrets
+from datetime import datetime
+from . import diagnosis,engine,planner
+
+def new_report(model,plan,url,mode,group,index,count,budget,prior):
+    pack=next(a for a in planner.list_packages() if a['key']=='quick')
+    d=dict(id=secrets.token_hex(8),group=group,position=index,groupSize=count,state='排队中',
+        date=datetime.now().strftime('%Y-%m-%d %H:%M'),name=model+' · 综合测评',mode=mode,models=[model],
+        protocol=plan['protocol'],rows=[],limit=6,plan=list(pack['tasks']),check=plan['kind'],
+        budget=budget,httpConfirmed=url.startswith('http://'),phase='等待前一型号')
+    engine.configure(d,url,prior)
+    d['version']='oneclick-5'
+    return d
+
+def prepare(selected,url,mode,prior):
+    group=secrets.token_hex(8)
+    jobs=[]
+    for idx,(model,opt,paths) in enumerate(selected,1):
+        reports=[(new_report(model,plan,url,mode,group,idx,len(selected),opt['limit'],prior),base) for plan,base in paths]
+        d=reports[0][0]
+        d['candidates']=[a['protocol'] for a,b in reports]
+        jobs.append((d,reports))
+    return group,jobs
+
+async def process(group,jobs,url,key,event,active,save,run):
+    stop_all=False
+    try:
+        for i,(d,paths) in enumerate(jobs):
+            if event.is_set() or stop_all:
+                d['state']='已取消' if event.is_set() else '前序鉴权或额度异常，未执行'
+                save(d)
+                continue
+            try:
+                d['state']='运行中'
+                d['phase']='协议试连'
+                save(d)
+                if i and d['mode']=='真实调用':
+                    try:await asyncio.wait_for(event.wait(),3)
+                    except TimeoutError:pass
+                for j,(alt,base) in enumerate(paths):
+                    if event.is_set():d['state']='已停止';break
+                    if j:
+                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin')})
+                        d['phase']='兼容性复测 · '+diagnosis.NAMES[d['protocol']]
+                    before=len(d['rows'])
+                    await run(d,url,key,event,base,stage='probe')
+                    if len(d['rows'])==before:
+                        d['state']='已停止' if event.is_set() else '执行异常'
+                        break
+                    r=d['rows'][-1]
+                    if engine.valid(r):
+                        d['switched']=bool(j)
+                        d['phase']='服务与用量检查'
+                        await run(d,url,key,event,base,stage='rest')
+                        break
+                    r['kind']='兼容复测' if j else '首次试连'
+                    r['diagnosis']=diagnosis.reason(r)
+                    save(d)
+                    if not diagnosis.fallback(r) or j+1==len(paths):
+                        d['state']='安全暂停'
+                        break
+                if d['rows']:
+                    last=d['rows'][-1]
+                    stop_all=last.get('status') in (401,402,429) or last.get('diagnosis') in ('额度不足','限流','认证失败','重定向已阻止')
+            except Exception:
+                d['state']='执行异常'
+            finally:
+                save(d)
+    finally:
+        active.pop(group,None)

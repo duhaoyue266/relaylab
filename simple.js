@@ -29,35 +29,41 @@ function art(){
 const simpleRows=()=>list.filter(x=>!x.pairStats)
 function markNav(i){document.querySelectorAll('header nav button').forEach((b,j)=>b.classList.toggle('on',j===i))}
 function latest(){return simpleRows().find(d=>d.state==='运行中')||simpleRows().find(d=>d.mode==='真实调用'&&d.grade.points!=null)||simpleRows().find(d=>d.mode==='历史导入')||simpleRows()[0]}
+let chosen=[],retryModel=null
 let catalogueTicket='',lookupVersion=0,lookupTimer,choices=[],submitting=false
 function dashboard(d){
- view='simple';markNav(0);current=d||list.find(x=>x.check&&x.state==='运行中')||null
- clearTimeout(lookupTimer);lookupVersion++;catalogueTicket='';choices=[]
+ view='simple';markNav(0);current=d||list.find(x=>x.check&&['运行中','排队中'].includes(x.state))||simpleRows().find(x=>x.mode==='真实调用')||null
+ retryModel=null;chosen=[];clearTimeout(lookupTimer);lookupVersion++;catalogueTicket='';choices=[]
  page.innerHTML=`<div class="welcome"><div><h1>模型质量测评</h1><p>核验模型表现、混合路由与 Token 计费</p><div class="brands"><span>✳ Claude</span><span>◉ GPT</span><span>✦ Gemini</span><span>◈ DeepSeek</span><span>◇ Qwen</span></div></div>
  <section class="last"><div class="flex"><b>最近测评</b><button class="plain end" onclick="historyPage()">全部记录 ›</button></div><div id="recentList"></div></section></div>
  <div class="work"><section id="summary" class="report"></section><section class="setup"><div class="flex"><h2>测评配置</h2><button class="plain end" onclick="demo()">体验示例 ›</button></div>
  <form id="channelForm" autocomplete="off">
  <label>${icon('box',16)} 渠道地址<input id="url" type="url" placeholder="https://api.example.com" spellcheck="false" required></label>
  <label>${icon('shield',16)} API Key<div class="keyline"><input id="key" type="password" required autocomplete="off" placeholder="请输入渠道访问令牌"><button type="button" aria-label="显示或隐藏密钥" class="plain" onclick="$('key').type=$('key').type==='password'?'text':'password'">${icon('eye')}</button></div></label>
- <small class="note">HTTPS 自动读取模型列表，密钥不保存。</small>
+ <small class="note">仅向填写的地址读取目录。测评服务转发密钥，不保存。</small>
  <div id="httpWarning" hidden class="price"><b>HTTP 不加密</b><p>密钥、请求和结果可能被他人读取或修改。建议改用 HTTPS，或使用临时限额密钥。</p><label><input type="checkbox" id="httpOkay"> 我同意向 <strong id="httpOrigin"></strong> 明文发送本次密钥和请求</label></div>
  <div class="flex"><label for="modelsInput">${icon('chart',16)} 测评模型</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">刷新列表</button></div>
- <select id="modelsInput" disabled required><option value="">填写地址和密钥后解锁</option></select>
- <div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
+ <select id="modelsInput" disabled><option value="">填写地址和密钥后解锁</option></select>
+ <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div><div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
  <button class="primary" id="begin" disabled>←　开始测评</button></form></section></div>`
  $('url').oninput=()=>{ $('httpOkay').checked=false;if(catalogueTicket||$('key').value)$('key').value='';scheduleLookup() }
  $('httpOkay').onchange=()=>scheduleLookup(0)
  $('key').oninput=()=>scheduleLookup(1000)
 
- $('modelsInput').onchange=updateCost
+ $('modelsInput').onchange=()=>{
+  const v=$('modelsInput').value
+  if(v&&!chosen.includes(v)&&chosen.length<4)chosen.push(v)
+  $('modelsInput').value=''
+  updateCost()
+ }
  $('channelForm').onsubmit=e=>{e.preventDefault();if(!$('begin').disabled)runForm('真实调用')}
  paint()
 }
 function buttonState(){
- if($('begin'))$('begin').disabled=submitting||!catalogueTicket||!$('modelsInput').value||list.some(x=>x.state==='运行中')
+ if($('begin'))$('begin').disabled=submitting||!catalogueTicket||!chosen.length||list.some(x=>['运行中','排队中'].includes(x.state))
 }
 function scheduleLookup(delay=750){
- const id=++lookupVersion
+ chosen=[];const id=++lookupVersion
  clearTimeout(lookupTimer);catalogueTicket='';choices=[]
  const url=$('url').value.trim(),key=$('key').value.trim(),select=$('modelsInput')
  select.disabled=true;select.innerHTML='<option value="">填写地址和密钥后解锁</option>'
@@ -76,21 +82,36 @@ function scheduleLookup(delay=750){
  choices=q.models;catalogueTicket=q.ticket
  select.innerHTML='<option value="">请选择模型（'+choices.length+'）</option>'
  for(const m of choices)select.add(new Option(m.id,m.id))
- select.disabled=!choices.length
+ if(retryModel){
+   if(choices.some(x=>x.id===retryModel))chosen=[retryModel]
+   else $('errbox').textContent='该型号不在当前目录，请另选。'
+   retryModel=null
+ }
+ select.disabled=!choices.length;updateCost()
  if(!choices.length)throw Error('未找到可用模型')
  }catch(e){if(id===lookupVersion&&select.isConnected){select.innerHTML='<option value="">读取失败，请刷新</option>';$('errbox').textContent=e.message}}
  },delay)
 }
 function updateCost(){
- const m=choices.find(x=>x.id===$('modelsInput').value)
- $('estimate').textContent=m?('最多 '+m.limit+' 次生成 · 常规每次上限 '+m.normal+' Tokens。含 12 道能力题。'+({enroll:'将向所选原厂追加 60 次指纹采集。',dual:'自动执行双参考验真与掺水检测。',single:'仅有单参考，掺水待核。',none:'将检查版本与来源线索，无独立参考时只出基础分。',public:'追加 1 次社区指纹检查，单次输出上限 '+m.tokens+' Tokens。'})[m.kind]+'将产生实际费用。'):'选择模型后显示请求上限。实际费用以渠道账单为准。'
+ const picked=choices.filter(m=>chosen.includes(m.id))
+ const selector=$('modelsInput')
+ if(catalogueTicket){
+    selector.options[0].text=chosen.length?'继续添加模型（已选 '+chosen.length+'/4）':'选择模型 · 最多 4 个（共 '+choices.length+' 个）'
+    for(const o of selector.options)o.disabled=chosen.includes(o.value)
+    selector.disabled=chosen.length>=4||!choices.length
+ }
+ $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
+ const amount=picked.reduce((s,x)=>s+x.limit,0)
+ const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。自动试连与兼容复测，逐型号出报告。'+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
+ $('estimate').textContent=msg
+ $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
  buttonState()
 }
 async function runForm(mode){
  const live=mode==='真实调用'
  if(submitting)return
  submitting=true;buttonState()
- const data={mode,auto:true,confirm:true,models:live?$('modelsInput').value:'demo-model',key:live?$('key').value:'',ticket:live?catalogueTicket:''}
+ const data={mode,auto:true,confirm:true,models:live?chosen:'demo-model',key:live?$('key').value:'',ticket:live?catalogueTicket:''}
  try{
  const x=await api('start',data)
  if(live&&$('key')){$('key').value='';$('httpOkay').checked=false;scheduleLookup()}
@@ -140,17 +161,30 @@ function paint(){
  if(!d){$('summary').innerHTML=emptyReport();return}
  const g=d.grade,v=g.points,live=d.state==='运行中',value=v??(live?Math.floor(99*d.rows.length/(d.budget||d.limit)):0)
  const advice=v==null?'':d.mode.includes('模拟')?'模拟 · 覆盖 '+(g.coverage??100)+'%':g.coverage!=null?'覆盖权重 '+g.coverage+'%':v<80?'建议暂缓接入':'可进入业务复测'
- const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?'本次未生成综合分。':(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
- $('summary').innerHTML=head+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
+ const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
+ const tabs=group.length>1?'<div class="flex" style="gap:6px;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points??x.grade.label}</button>`).join('')+'</div>':''
+ $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?'未评分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
- <div style="padding:4px 0 10px">${g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
- <div class="flex bottomrow"><small>80 分合格${advice?" · "+advice:""}</small>${live?'<button class="end" onclick="api(\'stop\',{})">停止测评</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
+ <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>':g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
+ <div class="flex bottomrow"><small>${v==null?'暂不计分':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+}
+function retryOne(){
+ const model=current.models[0]
+ const url=$('url').value
+ dashboard(current)
+ retryModel=model
+ $('url').value=url
+ scheduleLookup()
+ $('errbox').textContent='重新填写地址和密钥后将自动选择 '+model+'。旧报告保留。'
+ $(url?'key':'url').focus()
 }
 function fullReport(){openReport(list.findIndex(x=>x.id===current.id));window.scrollTo(0,0)}
 function rules(){
- if(!current||current.policy==='trust-4')return assessmentRules()
- if(!current||current.check&&current.grade.version!=='trust-2')return trustRules()
+ if(!current||current.policy==='trust-4'||current.grade.version==='delivery-5')return assessmentRules()
+ if(current.check&&current.grade.version!=='trust-2')return trustRules()
  if(current.grade.version==='trust-2')return pop('历史评分 · trust-2','旧规则保留原分。模型行为 35 分，掺水 20 分，用量和扣费各 10 分，服务 25 分。缺失项原计零分，新测评已改为按可核实项折算。')
  pop('综合评分 · 80 分合格',`<p class="hint">满分 100 分。按本批生成步骤计分，达到 80 分为合格。模拟仅作演示，单次试连及专项研究不评分。</p>
  <p>任务交付 45 分，响应可靠性 15 分，30 秒内正确完成 10 分，用量完整性 10 分，流式输出和工具调用各 10 分。各项按通过比例折算，保留两位小数后求和取整。</p>
@@ -168,11 +202,11 @@ function toolbox(){
 async function refresh(id){
  clearTimeout(timer)
  list=await api('reports')
- current=list.find(x=>x.id===(id||current?.id))||list.find(x=>x.check&&x.state==='运行中')||null
+ current=list.find(x=>x.id===(id||current?.id))||list.find(x=>x.check&&['运行中','排队中'].includes(x.state))||simpleRows().find(x=>x.mode==='真实调用')||null
  if(view==='simple'){if($('summary'))paint();else dashboard(current)}
  else if(view==='history')historyPage()
  else if(view==='report')render()
- if(list.some(d=>d.state==='运行中'))timer=setTimeout(()=>refresh(),800)
+ if(list.some(d=>['运行中','排队中'].includes(d.state)))timer=setTimeout(()=>refresh(),800)
 }
 refresh()
 

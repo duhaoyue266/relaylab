@@ -10,8 +10,10 @@ def check(url,allowlist,**kwargs):
     if url not in ('https://fixtures.invalid','http://fixtures.invalid:3001'):raise ValueError()
 def fake(req):
     if req.method=='GET':
-        return httpx.Response(200,json={'data':[{'id':'claude-test','type':'model','display_name':'Claude test'},{'id':'demo-chat'}]})
+        return httpx.Response(200,json={'data':[{'id':'claude-test','type':'model','display_name':'Claude test'},{'id':'demo-chat','supported_endpoints':['gemini','chat']},{'id':'test-gemini','supported_endpoints':['gemini','messages']}]})
     body=json.loads(req.content)
+    if req.url.path!='/v1/messages':
+        return httpx.Response(500,json={'error':dict(type='new_api_error',message='No available channel')})
     assert req.url.path=='/v1/messages'
     text=json.dumps(body['messages'],ensure_ascii=False)
     if 'MK' not in text:
