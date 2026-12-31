@@ -4,7 +4,7 @@ from datetime import datetime
 from urllib.parse import urlsplit
 import httpx
 from fastapi import Request,HTTPException
-from . import native
+from . import native,delivery
 from .transport import check_destination
 
 def now():return datetime.now().isoformat(timespec='seconds')
@@ -17,7 +17,8 @@ async def probe(d,key,url,consume,mock,save):
     save(d)
     start=time.monotonic()
     text='RL'+secrets.token_hex(5)
-    path,body=native.request(p,d['model'],[{'role':'user','content':'仅回复 '+text}])
+    stream=d.get("stream",False)
+    path,body=(delivery.stream_request if stream else native.request)(p,d['model'],[{'role':'user','content':'仅回复 '+text}])
     try:
         async with asyncio.timeout(90):
             if d['live']:
@@ -26,10 +27,10 @@ async def probe(d,key,url,consume,mock,save):
                     async with client.stream('POST',url+path,json=body,headers=native.auth(p,key)) as resp:
                         out,_=await consume(resp,p,r,start)
             else:
-                resp=mock(p,text if seq%4!=2 else 'wrong',False,False,None,False)
+                resp=mock(p,text if seq%4!=2 else 'wrong',stream,False,None,False)
                 out,_=await consume(resp,p,r,start)
             if r['status']==200:
-                r['result']='通过' if out.get('terminal_state')==native.END[p] and not out.get('error') and (out.get('content') or '').strip()==text else '校验失败'
+                r['result']='通过' if bool(r.get('stream'))==stream and (not stream or (r.get('ttft')!=None and (p!='chat' or out.get('done_seen')))) and out.get('terminal_state')==native.END[p] and not out.get('error') and (out.get('content') or '').strip()==text else '校验失败'
             elif r['result']=='发送中':r['result']='状态异常'
     except (TimeoutError,httpx.TimeoutException):r['result']='超时'
     except Exception:r['result']='连接或解析失败'
@@ -85,7 +86,11 @@ def register(app,db,active,consume,mock):
             workers.pop(d['id'],None)
 
     @app.get('/watches')
-    async def listing():return fetch()
+    async def listing():
+        rows=fetch()
+        for d in rows:
+            if d.get('stream'):d['streamStats']=delivery.metrics(d['rows'],d['threshold'])
+        return rows
 
     @app.post('/watches')
     async def control(req:Request):
@@ -112,7 +117,7 @@ def register(app,db,active,consume,mock):
                 raise HTTPException(400,'参数超出允许范围')
             d=dict(id=secrets.token_hex(8),model=model,protocol=x['protocol'],live=live,host=url if live else '本地模拟',
                    expiry=time.time()+86400,created=now(),limit=x['limit'],threshold=x['threshold'],
-                   interval=x['interval'] if live else 2,rows=[],failures=0,alerts=[],alarm=False)
+                   stream=x.get('stream') is True,interval=x['interval'] if live else 2,rows=[],failures=0,alerts=[],alarm=False)
         d.update(state='运行中',next=time.time())
         save(d)
         event=workers[d['id']]=asyncio.Event()

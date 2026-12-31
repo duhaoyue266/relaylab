@@ -8,8 +8,8 @@ function assessmentRules(){
 }
 function auditFacts(d){
  const v=d.grade.evidence
- if(!v)return {}
- return {...Object.fromEntries(d.grade.parts.map(x=>['分项 · '+x.name,(x.included?x.value+' / '+x.max:'未核实')+' · '+x.desc])),
+ if(!v)return receiptFacts(d)
+ return {...receiptFacts(d),...Object.fromEntries(d.grade.parts.map(x=>['分项 · '+x.name,(x.included?x.value+' / '+x.max:'未核实')+' · '+x.desc])),
  '参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集',numeric:'AI-Infra-Guard 辅助分布',repeat:'同源稳定题',initial:'原厂首轮参考'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
  '模型验真':v.identity,'掺水筛查':v.route,'上游线索':v.source,'授权范围':v.warning,
  ...(v.origin?{'接入入口':v.origin.entry,'供应方信号':v.origin.families.join('、')||'无','网关线索':v.origin.gateways.join('、')||'无','响应结构':JSON.stringify(v.origin.structures),'有追踪标记':v.origin.traced+' / '+v.origin.samples,'计量参考':v.meter.reference?.source||'没有匹配参考','短 / 中 / 长输入':v.meter.actual.map(t=>t??'—').join(' / '),'参考值':v.meter.reference?.counts.join(' / ')||'—','输入偏差':v.meter.delta.map(t=>t??'—').join(' / '),'计量结论':v.meter.label}:{}),
@@ -31,11 +31,53 @@ function assessmentSummary(d){
  const g=d.grade,v=g.evidence
  if(!v)return ''
  const short=s=>esc(s)
- return (g.version==='special-1'?'<details><summary>六项专项结果 · '+g.parts.slice(5).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
+ return receiptSummary(d)+(g.version==='special-1'?'<details><summary>六项专项结果 · '+g.parts.slice(5).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
 }
 
 function autoShelf(){
  const direct=list.filter(d=>d.check==='enroll'&&d.mode==='真实调用')
  if(!direct.length)return '<section>尚无原厂采集。首页使用原厂地址、对应密钥及模型测评，即可留存参考。相同协议下两个不同型号各需两轮，72 小时内有效。</section>'
  return '<section>'+grid(['型号','协议','采集日期','样本状态','详情'],direct.map(d=>'<tr onclick="selectGrade('+list.indexOf(d)+')">'+[d.models[0],names[d.protocol],d.date,!d.enrolled?'未完整':Date.now()/1000-d.epoch>=259200?'已过期':'有效样本，需成对复采','查看 ›'].map(cell).join('')+'</tr>'))+'</section>'
+}
+
+function receiptFacts(d){
+ const s=d.streamStats,t=d.retest,f={},a=d.attemptStats
+ if(a){
+   f['已结束请求']=a.finished+' 次，含正向 '+a.positive+'、负向 '+a.negative+'。协议切换相关尝试 '+a.compat+' 次已含在正向内'
+   f['正向 HTTP']=a.http+' / '+a.positive+' 次返回 2xx，其中 '+a.interrupted+' 次超时、协议或解析异常。另有 '+a.other400+' 次 HTTP 400'
+   f['功能与能力']=a.passed+' / '+a.core+' 个已结束步骤通过，另有 '+a.remaining+' 个步骤尚未取得结果'
+   if(a.negative)f['越界参数']=a.rejected+' 次明确拒绝，'+a.accepted+' 次仍返回答案，'+(a.negative-a.rejected-a.accepted)+' 次无法判断'
+ }
+ if(s){
+   f['流式专项交付']=s.passed+' / '+s.total+' 通过，'+s.onTime+' 次按时，'+s.noText+' 次收到 200 未见正文，'+s.single+' 次仅一个正文片段'
+   for(const [key,name] of Object.entries({headerMs:'收到响应头',firstEventMs:'首个数据事件',ttft:'首个可见答案',maxGapMs:'最长分段间隔',ms:'完整耗时',charsPerSecond:'可见字符速率'})){
+     const v=s[key]
+     if(!v)continue
+     const u=key==='charsPerSecond'?' 字符/秒':' ms'
+     f['流式 · '+name]='中位 '+v.median+u+'，最大 '+v.maximum+u+'（'+v.n+' 个样本）'+(v.p95==null?'':' · '+(v.n<100?'探索性 ':'')+'P95 '+v.p95+u)
+   }
+ }
+ if(t){
+   f['同渠道复测']='对比 '+t.date+' · '+t.compared+' 项可比，新增失败 '+t.lost.length+' 项，恢复 '+t.gained.length+' 项'
+   for(const [k,title] of [['lost','新增失败'],['gained','恢复']])if(t[k].length)f[title]=t[k].map(x=>x.title+'（原 #'+x.before+' → 本次 #'+x.after+'）').join('、')
+   for(const [k,times] of Object.entries(t.change))f[k==='ttft'?'首答案中位变化':'完整耗时中位变化']=times.join(' → ')+' ms'
+ }
+ return f
+}
+function streamSummary(s){
+ if(!s)return ''
+ const f=receiptFacts({streamStats:s})
+ return '<details style="margin:12px 0"><summary>流式交付 '+s.passed+' / '+s.total+' · 首答案中位 '+(s.ttft?s.ttft.median+' ms':'—')+'</summary><div class="scroll">'+grid(['观测项','结果'],Object.entries(f).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div><p class="hint">延迟只统计完整通过的流式样本，未到 20 次不展示 P95。速率从第二个可见片段开始计算，跨度不足 100 ms 不估算。单段返回不能单独证明伪流式。</p></details>'
+}
+function receiptSummary(d){
+ const t=d.retest
+ const breakdown=d.attemptStats?'<details style="margin:12px 0"><summary>请求统计 · 已结束 '+d.attemptStats.finished+' 次</summary><div class="scroll">'+grid(['范围','统计'],Object.entries(receiptFacts({attemptStats:d.attemptStats})).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div></details>':''
+ if(!t)return breakdown+streamSummary(d.streamStats)
+ const i=list.findIndex(x=>x.id===t.id)
+ return breakdown+'<details style="margin:12px 0"><summary>同渠道复测 · 新增失败 '+t.lost.length+' 项，恢复 '+t.gained.length+' 项</summary><div class="scroll">'+grid(['对照项','变化'],Object.entries(receiptFacts({retest:t})).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div>'+(i<0?'':'<button onclick="selectGrade('+i+')">查看上次报告 ›</button>')+'</details>'+streamSummary(d.streamStats)
+}
+function timeline(r){
+ const marks=[['响应头',r.headerMs],['首事件',r.firstEventMs],['思考标记',r.firstThoughtMs],['工具增量',r.firstToolMs],['首答案',r.ttft],['末段正文',r.lastVisibleMs],['终止事件',r.endMs],['总耗时',r.ms]].filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])
+ if(!r.stream||!marks.length)return ''
+ return '<h3>流式时间线</h3>'+marks.map(([k,v])=>'<div style="display:grid;grid-template-columns:84px 1fr 100px;align-items:center;margin:9px 0"><span>'+k+'</span><i style="height:6px;border-radius:4px;background:#6652db;width:'+Math.max(1,100*v/Math.max(1,marks.at(-1)[1]))+'%"></i><small style="text-align:right">'+esc(v)+' ms</small></div>').join('')+'<p class="hint">'+(r.ttft==null?'未观测到可见答案':'正文片段 '+(r.contentEvents??'—')+' · 最大间隔 '+(r.maxGapMs==null?'—':r.maxGapMs+' ms'))+'</p>'
 }

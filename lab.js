@@ -17,7 +17,7 @@ function showLabForm(action,id){
  ${action==='capture'?'<label>采集环境代号（区域或网络）<input id="lr" value="local"></label>':''}
  ${action==='compare'&&!item.live?'<label>对照场景<select id="same"><option value="no">模拟明显偏离</option><option value="yes">模拟同分布</option></select></label>':''}
  ${action==='capture'?'<label id="variantLabel">模拟偏好<select id="variant"><option value="0">参考组 A</option><option value="1">参考组 B</option></select></label>':''}
- ${monitor&&!watch?`<div class="flex"><label>采样上限<select id="ll">${[3,6,12,24,48].map(n=>'<option>'+n+'</option>').join('')}</select></label><label>真实间隔<select id="li"><option value="1800">30 分钟</option><option value="300">5 分钟</option><option value="900">15 分钟</option><option value="3600">60 分钟</option><option value="60">1 分钟</option></select></label><label>慢响应阈值（秒）<select id="lt"><option>15</option><option>5</option><option>30</option><option>60</option></select></label></div>`:''}
+ ${monitor&&!watch?`<div class="flex"><label>检查方式<select id="lstream"><option value="text">普通回复</option><option value="stream">流式回复</option></select></label><label>采样上限<select id="ll">${[3,6,12,24,48].map(n=>'<option>'+n+'</option>').join('')}</select></label><label>真实间隔<select id="li"><option value="1800">30 分钟</option><option value="300">5 分钟</option><option value="900">15 分钟</option><option value="3600">60 分钟</option><option value="60">1 分钟</option></select></label><label>慢响应阈值（秒）<select id="lt"><option>15</option><option>5</option><option>30</option><option>60</option></select></label></div>`:''}
  <div id="lremote" hidden>${monitor||action==='compare'?'<label>中转 HTTPS 根地址<input id="ltarget" value="'+esc(watch?.host||'')+'" placeholder="https://api.example.com"></label>':''}
  <label id="keylabel">临时密钥</label><input type="password" id="lk" autocomplete="off" style="width:100%">
  <label><input type="checkbox" id="lc"> 已授权所选目标，已在上游设置额度，接受费用</label></div>
@@ -40,7 +40,7 @@ async function launchLab(){
  const {item,action,monitor}=editing
  const live=item?item.live:$('lm').value==='live'
  const data={live,action,variant:live?0:Number($('variant')?.value||0),id:item?.id,parent:item?.id,protocol:item?.protocol||$('lp').value,model:item?.model||$('lid').value,
- region:$('lr')?.value,limit:Number($('ll')?.value),threshold:Number($('lt')?.value),interval:Number($('li')?.value),
+ stream:$('lstream')?.value==='stream',region:$('lr')?.value,limit:Number($('ll')?.value),threshold:Number($('lt')?.value),interval:Number($('li')?.value),
  key:live?$('lk').value:'',target:live?$('ltarget')?.value:'',confirm:$('lc').checked,same:$('same')?.value==='yes'}
  $('ls').disabled=true
  try{await api(monitor?'watches':'references',data);modal.close();if(monitor)await watches();else await library()}
@@ -129,7 +129,7 @@ async function watches(){
  <button class="end" onclick="labDetail('${w.id}',true)">查看证据</button>${active?`<button onclick="pauseWatch('${w.id}')">暂停</button>`:n<w.limit&&Date.now()/1000<w.expiry?`<button onclick="showLabForm('resume','${w.id}')">恢复</button>`:''}</div>
  <p class="muted">${esc(w.host)} · 间隔 ${w.interval} 秒 · 阈值 ${w.threshold} 秒 · 截止 ${stamp(w.expiry)} · 下次 ${stamp(w.next)}</p>
  <div class="grid">${box('已采样',n+' / '+w.limit,'不自动重试')+box('正确率',pct(a.filter(ok).length,n),'短文本精确核对')+box('限时交付率',pct(a.filter(x=>ok(x)&&x.ms<=w.threshold*1000).length,n),'含失败与超时')+box('最近耗时',sec(a.at(-1)?.ms),'端到端')}</div>
- <div class="bars" style="height:72px">${a.map(x=>`<button title="#${x.seq} ${x.result} ${sec(x.ms)}" style="height:${100*x.ms/Math.max(1,...a.map(x=>x.ms))}%;background:${!ok(x)?'#de735f':x.ms>w.threshold*1000?'#daa941':'#008574'}"></button>`).join('')}</div>
+ ${w.stream?streamSummary(w.streamStats):''}<div class="bars" style="height:72px">${a.map(x=>`<button title="#${x.seq} ${x.result} ${sec(x.ms)}" style="height:${100*x.ms/Math.max(1,...a.map(x=>x.ms))}%;background:${!ok(x)?'#de735f':x.ms>w.threshold*1000?'#daa941':'#008574'}"></button>`).join('')}</div>
  <p class="muted">${w.alerts.map(x=>esc(x.time.slice(11,19))+' #'+x.seq+' '+esc(x.message)).join('　 →　 ')||'暂无告警'}</p></section>`
  }).join('')||'<section>暂无监控计划。可先演练 3 次模拟请求，观察异常与恢复。</section>'}</div>`
  if(data.some(x=>x.state==='运行中'))labTimer=setTimeout(()=>{if(view==='watch')watches()},1500)

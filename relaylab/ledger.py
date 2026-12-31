@@ -15,10 +15,14 @@ def meter(u, protocol):
     notes=[]
     if protocol=='responses':
         inp,out=u.get('input_tokens'),u.get('output_tokens')
+    w5=w60=created=None
     if protocol=='messages':
+        created=u.get('cache_creation_input_tokens')
+        w5,w60=u.get('ephemeral_5m_input_tokens'),u.get('ephemeral_1h_input_tokens')
+        if created is None and None not in (w5,w60):created=w5+w60
         inp,out=u.get('input_tokens'),u.get('output_tokens')
         cache=u.get('cache_read_input_tokens')
-        if inp is not None:inp+=(cache or 0)+u.get('cache_creation_input_tokens',0)
+        if inp is not None:inp+=(cache or 0)+(created or 0)
     if protocol=='chat':
         for k,n in [('input_tokens',inp),('output_tokens',out)]:
             if k in u and n is not None and n!=u[k]:notes.append(k+' 与主字段冲突')
@@ -30,8 +34,9 @@ def meter(u, protocol):
     if total is None and u and protocol!='messages':notes.append('总量未报告')
     invalid=any(type(v)!=int or v<0 for v in u.values())
     if protocol=='messages' and u and cache is None:invalid=True
-    if protocol=='messages' and u.get('cache_creation_input_tokens'):
-        notes.append('Claude 缓存写入需单独价卡');invalid=True
+    if protocol=='messages' and (created or w5 or w60):
+        if None in (w5,w60,created) or w5+w60!=created:
+            notes.append('写入时长缺失或分项不平');invalid=True
     if cache is not None and inp is not None and cache>inp:invalid=True
     if g and u.get('toolUsePromptTokenCount'):
         notes.append('工具输入需独立计价')
@@ -40,7 +45,7 @@ def meter(u, protocol):
         notes.append('总量不平')
         invalid=True
     if invalid:notes.append('暂停估价')
-    return dict(input=inp,cache=cache,output=out,total=total,notes=notes,invalid=invalid)
+    return dict(input=inp,write5=w5,write60=w60,created=created,cache=cache,output=out,total=total,notes=notes,invalid=invalid)
 
 def reconcile(report, options):
     fields=['input','cache','output','factor']
@@ -50,6 +55,7 @@ def reconcile(report, options):
         if card.get('currency') not in ('USD','CNY') or not re.fullmatch(r'[\w.-]{1,32}',card.get('version','')):
             raise ValueError('请填写价卡版本和币种')
         rates=[money(card.get(k)) for k in fields]
+        writes=[money(card[k]) if card.get(k) not in (None,'') else None for k in ('write5','write60')]
         if not rates[-1]:raise ValueError('倍率必须大于零')
     ledger=defaultdict(list)
     ids=set()
@@ -79,12 +85,18 @@ def reconcile(report, options):
         context.prec=60
         for r in report['rows']:
             if r['kind'] not in ('生成','验真','专项','首次试连','兼容复测') or r.get('side','relay')!=scope or (model and model!=r['model']):continue
-            row=meter(r['usage'],report['protocol'])
+            row=meter(r['usage'],r.get('protocol') or report['protocol'])
             a,c,b=row['input'],row['cache'],row['output']
             fee=net=diff=None
             if rates and not row['invalid'] and None not in (a,b) and (c!=None or rates[0]==rates[1]):
-                fee=(((a-(c or 0))*rates[0]+(c or 0)*rates[1]+b*rates[2])*rates[3]/1000000).quantize(Decimal('0.00000001'),rounding=ROUND_HALF_UP)
-                expected+=fee
+                sizes=[row['write5'] or 0,row['write60'] or 0]
+                if any(n and price is None for n,price in zip(sizes,writes)):
+                    row['notes'].append('缺少对应时长的缓存写入单价')
+                else:
+                    normal=a-(c or 0)-sum(sizes)
+                    charge=normal*rates[0]+(c or 0)*rates[1]+b*rates[2]+sum(n*(price or 0) for n,price in zip(sizes,writes))
+                    fee=(charge*rates[3]/1000000).quantize(Decimal('0.00000001'),rounding=ROUND_HALF_UP)
+                    expected+=fee
             bills=ledger.pop(r['seq'],[])
             state='待流水' if fee!=None else '待核'
             if bills:

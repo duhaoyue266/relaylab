@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -21,8 +21,8 @@ def save(d):
 
 def usage(u):
     u=u or {}
-    keys='prompt_tokens input_tokens completion_tokens output_tokens total_tokens cached_tokens promptTokenCount candidatesTokenCount totalTokenCount cachedContentTokenCount thoughtsTokenCount toolUsePromptTokenCount reasoning_tokens cache_read_input_tokens cache_creation_input_tokens'.split()
-    return {k:v for obj in (u,u.get('input_tokens_details') or {},u.get('output_tokens_details') or {},u.get('prompt_tokens_details') or {},u.get('completion_tokens_details') or {}) for k,v in obj.items() if k in keys and type(v)==int}
+    keys='prompt_tokens input_tokens completion_tokens output_tokens total_tokens cached_tokens promptTokenCount candidatesTokenCount totalTokenCount cachedContentTokenCount thoughtsTokenCount toolUsePromptTokenCount reasoning_tokens cache_read_input_tokens cache_creation_input_tokens ephemeral_5m_input_tokens ephemeral_1h_input_tokens'.split()
+    return {k:v for obj in (u,u.get('cache_creation') or {},u.get('input_tokens_details') or {},u.get('output_tokens_details') or {},u.get('prompt_tokens_details') or {},u.get('completion_tokens_details') or {}) for k,v in obj.items() if k in keys and type(v)==int}
 
 def record(d,row):
     row['seq']=len(d['rows'])+1
@@ -83,6 +83,7 @@ async def reports():
         if d.get('captureOnly'):calibration.annotate(d)
         else:diagnosis.annotate(d)
         d['latency']=latency_summary([r['ms'] for r in rows if r['result']=='通过' and r['ms']!=None])
+    delivery.annotate(out)
     return out
 
 @app.post('/stop')
@@ -105,6 +106,7 @@ def mock(p,answer,stream,tool,arg,broken):
     return httpx.Response(200,json=obj)
 
 async def consume(resp,p,r,start):
+    r['headerMs']=delivery.ms(start)
     r['status']=resp.status_code
     r['signals']=sorted({label for k,label in engine.SIGNALS.items() if k in resp.headers})
     if not resp.is_success:
@@ -113,7 +115,8 @@ async def consume(resp,p,r,start):
         return {},{}
     stream='text/event-stream' in resp.headers.get('content-type','')
     lines=[]
-    previous=length=0
+    r['stream']=stream
+    offset=0
     size=0
     obj={}
     adapter=protocols.ADAPTERS[p]
@@ -122,16 +125,11 @@ async def consume(resp,p,r,start):
         if size>2000000:raise ValueError()
         lines.append(line+'\n')
         if stream and not line:
-            parsed=adapter.parse_stream(lines)
-            count=len(parsed.get('content') or '')
-            if count>length:
-                now=round((time.monotonic()-start)*1000,2)
-                if previous:r['maxGapMs']=round(max(r.get('maxGapMs',0),now-previous),2)
-                else:r['ttft']=now
-                previous,length=now,count
-                r['contentEvents']=1+r.get('contentEvents',0)
-            if parsed.get('event_count',0)>256:raise ValueError()
+            delivery.event(p,lines[offset:],r,delivery.ms(start))
+            offset=len(lines)
     if stream:
+        if offset<len(lines):delivery.event(p,lines[offset:],r,delivery.ms(start))
+        delivery.finish(r)
         parsed=adapter.parse_stream(lines)
         r['events']=parsed.get('event_count')
         for ev in protocols.common.parse_sse_stream(lines):

@@ -14,7 +14,7 @@ async function api(url,p){let r=await fetch('APP_PREFIX/'+url,p?{method:'POST',h
 function pop(title,html){modal.innerHTML='<div class="flex"><h2>'+title+'</h2><button class="end" onclick="modal.close()">关闭</button></div>'+html;modal.showModal()}
 function openReport(i){current=list[i];view='report';filter=current.diagnostics?.length?'全部':'生成';selected='全部';render()}
 function help(){pop('判定方法',`<p class="hint">以生成尝试为单位。试连一次，快检最多六次，工具调用和回执各一步。请求限额按型号独立计算，默认不重试。</p>收到 HTTP 2xx 只表示成功状态。样例通过还要满足内容、终态或工具断言。历史导入沿用原样例结果，探测不计入生成。<p class="hint">首内容按流式正文到达计时。未取得显示 —。少于 20 个成功样本不显示 P95。模拟数据仅用于自检。</p>用量保留原字段，不累加缓存子项。没有独立上游或账单记录，无法核实账号池、模型身份和费用。<p>版本 quick-1 · 历史口径 history-1</p>`)}
-function detail(seq){let r=current.rows[seq-1];pop('请求 #'+seq+' · '+esc(r.case),'<p class="hint">'+esc(r.result)+'　HTTP '+esc(r.status)+'　'+sec(r.ms)+'</p>脱敏证据<pre>'+esc(JSON.stringify(r,null,2))+'</pre>')}
+function detail(seq){let r=current.rows[seq-1];pop('请求 #'+seq+' · '+esc(r.case),'<p class="hint">'+esc(r.result)+'　HTTP '+esc(r.status)+'　'+sec(r.ms)+'</p>'+timeline(r)+'脱敏证据<pre>'+esc(JSON.stringify(r,null,2))+'</pre>')}
 function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}));a.download='RelayLab-'+current.id.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function render(){
 let d=current;if(d?.pairStats)return pairReport(d);if(!d){page.innerHTML='<section>还没有报告，请新建离线测评。</section>';return}
