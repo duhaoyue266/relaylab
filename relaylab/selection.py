@@ -39,10 +39,18 @@ def plan(root,model,p,refs):
         kind,base='numeric',{'id':standards.numeric(model,p)['model'],'maxTokens':2048}
     extra=6 if (p,model) in engine.secondary.DATA and kind!='enroll' else 0
     return dict(protocol=p,kind=kind,base=base.get('id'),tokens=base.get('maxTokens',1024),
-                normal=2048,limit=len(special.plan(p,model))+3+extra+{'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
+                normal=2048,limit=len(special.plan(p,model))+3+extra+{'initial':78,'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
 
 def bundle(root,model,p,hints,refs):
     plans=[plan(root,model,k,refs)[0] for k in candidates(root,model,p,hints)]
+    # Only reorder when the catalogue explicitly advertises both alternatives.
+    if model.startswith('gemini-') and len(plans)>1:
+        rank={'dual':5,'repeat':4,'initial':3,'single':2,'public':1}
+        permitted=[q for q in plans if q['protocol']==p or q['protocol'] in hints]
+        best=max(permitted or plans[:1],key=lambda q:rank.get(q['kind'],0))
+        if rank.get(best['kind'],0)>rank.get(plans[0]['kind'],0):
+            plans.remove(best)
+            plans.insert(0,best)
     return dict(protocol=plans[0]['protocol'],kind=plans[0]['kind'],plans=plans,
                 limit=max(v['limit']+i for i,v in enumerate(plans)),
                 normal=max(v['normal'] for v in plans),tokens=max(v['tokens'] for v in plans))

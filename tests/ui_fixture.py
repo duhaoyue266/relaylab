@@ -7,8 +7,10 @@ os.environ.update(RELAYLAB_PORT='18789',RELAYLAB_DATA=tmp.name,RELAYLAB_HISTORY_
 import desk,httpx,re,json
 from relaylab import automatic,transport,native
 def check(url,allowlist,**kwargs):
-    if url not in ('https://fixtures.invalid','http://fixtures.invalid:3001'):raise ValueError()
+    if url not in ('https://generativelanguage.googleapis.com','https://fixtures.invalid','http://fixtures.invalid:3001'):raise ValueError()
 def fake(req):
+    if req.url.host=='generativelanguage.googleapis.com':
+        return httpx.Response(200,json=dict(models=['models/gemini-fixture-a','models/gemini-fixture-b']))
     if req.method=='GET':
         return httpx.Response(200,json={'data':[{'id':'claude-test','type':'model','display_name':'Claude test'},{'id':'demo-chat','supported_endpoints':['gemini','chat']},{'id':'test-gemini','supported_endpoints':['gemini','messages']}]})
     body=json.loads(req.content)

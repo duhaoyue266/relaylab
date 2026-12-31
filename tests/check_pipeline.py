@@ -34,6 +34,48 @@ class Pipeline(unittest.TestCase):
         with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected outbound request')):
             asyncio.run(check())
 
+    def test_google_capture(self):
+        from relaylab import queueing,calibration,selection,enrollment,standards,transfer
+        import sqlite3
+        async def run():
+            url=calibration.GOOGLE
+            m='gemini-test'
+            opt=selection.bundle(url,m,'gemini',[],{})
+            group,jobs=calibration.prepare([(m,opt,[selection.plan(url,m,'gemini',{})])],url,2)
+            calls=[]
+            def handler(req):
+                self.assertEqual(req.url.host,'generativelanguage.googleapis.com')
+                self.assertEqual(req.headers['x-goog-api-key'],'FAKE-TEST-KEY')
+                idx=len(calls)%63
+                calls.append(idx)
+                n=(80,257,729)[idx] if idx<3 else 18
+                return httpx.Response(200,json=dict(modelVersion=m,usageMetadata=dict(promptTokenCount=n,candidatesTokenCount=1,totalTokenCount=n+1),
+                    candidates=[dict(content=dict(parts=[dict(text='OK' if idx<3 else 'A')]),finishReason='STOP')]))
+            client=httpx.AsyncClient
+            async def no_delay(coro,timeout):
+                coro.close()
+                raise TimeoutError()
+            with patch.object(httpx,'AsyncClient',side_effect=lambda **kw:client(transport=httpx.MockTransport(handler),**kw)),patch('desk.check_destination'),patch('relaylab.pair.check_destination'),patch('asyncio.wait_for',no_delay):
+                await queueing.process(group,jobs,url,'FAKE-TEST-KEY',asyncio.Event(),{},desk.save,desk.run)
+            for d,_ in jobs:
+                self.assertEqual(d['state'],'已完成')
+                self.assertTrue(d['enrolled'])
+                self.assertEqual(standards.readings(d),[80,257,729])
+                self.assertNotIn('FAKE-TEST-KEY',json.dumps(d))
+            self.assertEqual(len(calls),126)
+            self.assertEqual(automatic.references(desk.db)['gemini',m][0],'repeat')
+            payload=transfer.pack(desk.db)
+            self.assertEqual(len(payload['records']),2)
+            db=sqlite3.connect(':memory:')
+            db.execute('create table reports(id text primary key,data text)')
+            self.assertEqual(transfer.install(db,payload),2)
+            self.assertEqual(transfer.install(db,payload),0)
+            self.assertIn(('gemini',m),enrollment.build(db))
+            db.close()
+            for report in await desk.reports():
+                if report.get('captureOnly'):self.assertEqual(report['grade']['label'],'已入库')
+        asyncio.run(run())
+
     def test_reference_transport(self):
         async def run():
             d=dict(id='ref',mode='真实调用',models=['demo-x'],plan=list(planner.list_packages()[2]['tasks']),limit=6,protocol='messages',

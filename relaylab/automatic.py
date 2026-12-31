@@ -1,9 +1,9 @@
 """Catalogue and one-click assessment. Credentials scoped to one user-entered origin."""
 import asyncio, hashlib, json, re, secrets, time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit,quote
 import httpx
 from fastapi import Request, HTTPException
-from . import selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
+from . import calibration,selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
 
 def target(value,confirmed=None):
     value=value.strip().rstrip('/')
@@ -72,7 +72,24 @@ async def discover(url,key,confirmed=None,hints=None):
                 except ValueError:continue
                 if not isinstance(obj,dict):continue
                 found=catalogue(obj,p,hints)
-                if found:return root,found
+                if found:
+                    if root==calibration.GOOGLE:
+                        cursor=obj.get('nextPageToken')
+                        seen=set()
+                        while cursor:
+                            if not isinstance(cursor,str) or len(cursor)>4096 or cursor in seen or len(seen)>=12:
+                                raise HTTPException(400,'Google 目录分页异常，请稍后重试')
+                            seen.add(cursor)
+                            async with client.stream('GET',root+path+'?pageToken='+quote(cursor,safe=''),headers=native.auth(p,key)) as page:
+                                page.raise_for_status()
+                                raw=bytearray()
+                                async for chunk in page.aiter_bytes():
+                                    raw.extend(chunk)
+                                    if len(raw)>4000000:raise ValueError()
+                                obj=json.loads(raw)
+                            found.update(catalogue(obj,p,hints))
+                            cursor=obj.get('nextPageToken')
+                    return root,found
     codes='、'.join(map(str,dict.fromkeys(errors)))
     hint='请检查密钥与目录权限' if 401 in errors or 403 in errors else '请核对地址、版本前缀和渠道目录服务'
     raise HTTPException(400,'未取得模型列表'+('（HTTP '+codes+'）' if codes else '')+'，'+hint)
@@ -85,10 +102,18 @@ def references(db):
         if (b.get('live') and b.get('frozen') and not b.get('warning') and b['expiry']>time.time()
             and b['bank']==bank.DIGEST and b['version']==mixing.ALGORITHM and b.get('profile',{}).get('eligible')):
             choices.setdefault((b['protocol'],b['a']),('dual',b))
-    for k,b in enrollment.build(db).items():choices.setdefault(k,('repeat' if 'stable' in b else 'dual',b))
+    groups=enrollment.collect(db)
+    for k,b in enrollment.build(db,groups).items():
+        if b.get('calibration') and not choices.get(k,('',{}))[1].get('calibration'):choices[k]=('dual',b)
+        else:choices.setdefault(k,('repeat' if 'stable' in b else 'dual',b))
     for b in runs:
         if b['action']=='capture' and b['live'] and reference.eligibility(b,runs)=='可筛查':
             choices.setdefault((b['protocol'],b['model']),('single',b))
+    for k,rows in groups.items():
+        if k[0]!='gemini' or k in choices or len(enrollment.contiguous(rows))!=1:continue
+        row=rows[0]
+        choices[k]=('initial',dict(id='initial-'+row['id'],parents=[row['id']],seeds=enrollment.seeds(k[0]),
+                      stable=[i for i,x in enumerate(row['answers']) if x],answers=row['answers'],expiry=row['ts']+72*3600))
     return choices
 
 def register(app,db):
@@ -97,11 +122,10 @@ def register(app,db):
     async def inventory():return community.BANK['refs']
     @app.get('/standards')
     async def inventory_standards():
-        indexed=enrollment.build(db)
-        direct=sum(1 for raw, in db.execute("select data from reports where json_extract(data,'$.check')='enroll'")
-                   if (b:=json.loads(raw))['state']=='已完成' and b['mode']=='真实调用' and b.get('bankDigest')==bank.DIGEST
-                   and time.time()-b['epoch']<72*3600 and enrollment.snapshot(b))
-        return dict(direct=direct,pairs=sum('profile' in b for b in indexed.values()),repeats=sum('stable' in b for b in indexed.values()),
+        groups=enrollment.collect(db)
+        indexed=enrollment.build(db,groups)
+        direct=sum(map(len,groups.values()))
+        return dict(library=calibration.inventory(groups,indexed),direct=direct,pairs=sum('profile' in b for b in indexed.values()),repeats=sum('stable' in b for b in indexed.values()),
             numeric=[dict(model=v['model'],samples=v['iterations'],date=v['timestamp'][:10]) for v in engine.standards.AIG.values()],
             tokens=[dict(model=k[1],protocol=k[0],**v) for k,v in engine.standards.TOKEN_BANK.items()])
     @app.post('/catalogue')
@@ -113,6 +137,8 @@ def register(app,db):
                 hints={}
                 root,models=await discover(x['url'],key,x.get('httpConfirmed'),hints)
         except HTTPException:raise
+        except httpx.TimeoutException:
+            raise HTTPException(504,'服务器连接原厂超时，请检查 Google API 出站网络' if x.get('url')==calibration.GOOGLE else '目录请求超时')
         except Exception:raise HTTPException(400,'无法读取模型目录，请检查公网地址、HTTP 授权、网络及密钥')
         refs=references(db)
         options={}
@@ -122,7 +148,7 @@ def register(app,db):
         ticket=secrets.token_urlsafe(24)
         while len(tickets)>=32:tickets.pop(next(iter(tickets)))
         tickets[ticket]=(time.monotonic(),root,hashlib.sha256(key.encode()).digest(),options)
-        return dict(ticket=ticket,models=[dict(id=k,limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal'],alternatives=len(v['plans'])-1) for k,v in options.items()])
+        return dict(google=root==calibration.GOOGLE,ticket=ticket,models=[dict(id=k,limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal'],alternatives=len(v['plans'])-1) for k,v in options.items()])
     def resolve(x):
         try:
             stamp,url,key,models=tickets.pop(x['ticket'])
@@ -161,7 +187,7 @@ async def inspect_batch(d,base,url,key,event,save,consume):
         await community.run(d,base,url,key,event,save,consume)
         if d['rows'][-1]['status'] in (401,403,429):d['probePaused']=True
         return
-    dual=kind in ('dual','repeat')
+    dual=kind in ('dual','repeat','initial')
     seeds=base['seeds'] if dual else [r['seed'] for r in base['rows']]
     q=dict(id=d['id'],httpConfirmed=d.get('httpConfirmed',False),mode=d['mode'],profile='fingerprint',single='relay',models=d['models'],
            protocol=d['protocol'],limit=len(seeds),rows=[],seeds=seeds,bank=dual)
@@ -173,13 +199,13 @@ async def inspect_batch(d,base,url,key,event,save,consume):
         save(d)
     await pair.execute(q,{'target':url,'relaykey':key},event,sync,consume)
     if q['state']=='安全暂停':d['probePaused']=True
-    if kind=='repeat':
+    if kind in ('repeat','initial'):
         if time.time()>=base['expiry'] or q['state']!='已完成':return
         answers=routing.answers(q)
         usable=[i for i in base['stable'] if answers[i]]
         same=sum(answers[i]==base['answers'][i] for i in usable)
         d['proof']=dict(source=base['id'],parents=base['parents'],call='abstain',valid=len(usable),same=same,
-                        verdict=f'稳定题相符 {same}/{len(usable)}，未校准')
+                        verdict=('单轮参考' if kind=='initial' else '稳定题')+f'相符 {same}/{len(usable)}，未校准')
         return
     if dual:
         if base.get('parents'):
@@ -187,7 +213,8 @@ async def inspect_batch(d,base,url,key,event,save,consume):
             if len(expected_ids)!=4:return
         if time.time()>=base['expiry'] or q['state']!='已完成':return
         stats=mixing.classify(base['profile'],routing.answers(q),base['threshold'])
-        d['proof']=dict(stats,source=base['id'],parents=base.get('parents',[]),threshold=base['threshold'],candidate=base['b'],calibrated=bool(base.get('calibration')))
+        d['proof']=dict(stats,source=base['id'],parents=base.get('parents',[]),threshold=base['threshold'],candidate=base['b'],calibrated=bool(base.get('calibration')),
+                        calibration=base.get('calibration'),held=base.get('held'),holdIds=base.get('holdIds',[]))
     else:
         if time.time()-base['ts']>=reference.TTL:return
         stats=reference.comparison(base,dict(base,rows=q['rows'],state=q['state']))

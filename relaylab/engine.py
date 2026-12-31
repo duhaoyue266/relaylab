@@ -132,7 +132,7 @@ def evidence(d):
     call=proof.get('call','abstain')
     dual=d['check']=='dual'
     identity={'consistent':'与参考行为一致','different':'行为偏离参考','mixed':'出现两类参考特征'}.get(call,'证据不足')
-    if d['check'] in ('numeric','repeat'):identity=proof.get('verdict','样本不足')
+    if d['check'] in ('numeric','repeat','initial'):identity=proof.get('verdict','样本不足')
     if d['check']=='enroll':identity='已采集原厂参考' if d.get('enrolled') else '参考采集不完整'
     route=('疑似混合路由' if call=='mixed' else '返回版本变化，需复核' if len(ids)>1 else
            '本批未检出混合' if dual and call=='consistent' else '缺少可判双参考')

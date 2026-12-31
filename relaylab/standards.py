@@ -44,10 +44,11 @@ def plan(d,history):
     recent=[old for old in history if old.get('standard',{}).get('version')==METHOD and
             old.get('check')=='enroll' and old['mode']=='真实调用' and old['state']=='已完成' and
             old['protocol']==p and old['models']==[model] and time.time()-old['epoch']<14*86400]
+    recent.sort(key=lambda old:old['epoch'],reverse=True)
     if len(recent)>=2:
         a,b=recent[:2]
         left,right=readings(a),readings(b)
-        if None not in left and left==right and version(a) and version(a)==version(b):
+        if None not in left and left[0]<left[1]<left[2] and left==right and version(a) and version(a)==version(b):
             d['standard']['reference']=dict(source='原厂双次直采',date=a['date'],counts=left,parents=[a['id'],b['id']],version=version(a))
         else:d['standard'].update(reference=None,warning='最近两次直采版本或计量不一致')
     if d['mode']!='真实调用':

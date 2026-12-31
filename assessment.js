@@ -10,12 +10,13 @@ function auditFacts(d){
  const v=d.grade.evidence
  if(!v)return {}
  return {...Object.fromEntries(d.grade.parts.map(x=>['分项 · '+x.name,(x.included?x.value+' / '+x.max:'未核实')+' · '+x.desc])),
- '参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集',numeric:'AI-Infra-Guard 辅助分布',repeat:'同源稳定题'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
+ '参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集',numeric:'AI-Infra-Guard 辅助分布',repeat:'同源稳定题',initial:'原厂首轮参考'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
  '模型验真':v.identity,'掺水筛查':v.route,'上游线索':v.source,'授权范围':v.warning,
  ...(v.origin?{'接入入口':v.origin.entry,'供应方信号':v.origin.families.join('、')||'无','网关线索':v.origin.gateways.join('、')||'无','响应结构':JSON.stringify(v.origin.structures),'有追踪标记':v.origin.traced+' / '+v.origin.samples,'计量参考':v.meter.reference?.source||'没有匹配参考','短 / 中 / 长输入':v.meter.actual.map(t=>t??'—').join(' / '),'参考值':v.meter.reference?.counts.join(' / ')||'—','输入偏差':v.meter.delta.map(t=>t??'—').join(' / '),'计量结论':v.meter.label}:{}),
  '能力表现':v.correct+' / '+v.valid+' 道有效题正确，共 12 道',
  '能力变化':v.quality,'能力对照':v.reference?v.reference+' · 退步 '+v.loss+' 题，改善 '+v.gain+' 题':'未取得完整对照',
  '辅助指纹':v.auxCount?v.auxMatch+' / '+v.auxCount+' 个高频答案相符':'未取得可比样本',
+ ...(d.proof?.threshold!=null?{'对照型号':d.proof.candidate||'—','校准状态':(d.proof.calibrated?'已校准':'试用阈值')+' · 阈值 '+(100*d.proof.threshold).toFixed(1)+'% · 独立有效批次 '+(d.proof.calibration?.n??'未确认')}:{}),
  '参考批次':d.proof?.parents?.join('、')||d.proof?.source||'无',
  '返回版本':v.versionCount+' 种，'+v.aliases+' 次返回名不同',
  '耗时目标':d.rules.seconds+' 秒','计量规则':d.rules.usage,'批次请求数':d.rows.length+' / '+d.budget,

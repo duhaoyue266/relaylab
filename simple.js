@@ -37,7 +37,7 @@ function dashboard(d){
  retryModel=null;chosen=[];clearTimeout(lookupTimer);lookupVersion++;catalogueTicket='';choices=[]
  page.innerHTML=`<div class="welcome"><div><h1>模型质量测评</h1><p>核验模型表现、混合路由与 Token 计费</p><div class="brands"><span>✳ Claude</span><span>◉ GPT</span><span>✦ Gemini</span><span>◈ DeepSeek</span><span>◇ Qwen</span></div></div>
  <section class="last"><div class="flex"><b>最近测评</b><button class="plain end" onclick="historyPage()">全部记录 ›</button></div><div id="recentList"></div></section></div>
- <div class="work"><section id="summary" class="report"></section><section class="setup"><div class="flex"><h2>测评配置</h2><button class="plain end" onclick="demo()">体验示例 ›</button></div>
+ <div class="work"><section id="summary" class="report"></section><section class="setup"><div class="flex"><h2>测评配置</h2><button class="plain end" onclick="captureGoogle()">原厂采集</button><button class="plain" onclick="demo()">体验示例 ›</button></div>
  <form id="channelForm" autocomplete="off">
  <label>${icon('box',16)} 渠道地址<input id="url" type="url" placeholder="https://api.example.com" spellcheck="false" required></label>
  <label>${icon('shield',16)} API Key<div class="keyline"><input id="key" type="password" required autocomplete="off" placeholder="请输入渠道访问令牌"><button type="button" aria-label="显示或隐藏密钥" class="plain" onclick="$('key').type=$('key').type==='password'?'text':'password'">${icon('eye')}</button></div></label>
@@ -129,7 +129,7 @@ function recent(){
 }
 async function communityBank(){
  const refs=await api('community');const bankInfo=await api('standards')
- pop('指纹与计量参考库','<p class="hint">原厂直采有效记录 '+bankInfo.direct+' 条 · 可配对 '+bankInfo.pairs+' 个型号 · 同源稳定参考 '+bankInfo.repeats+' 个型号</p><details><summary>数字分布辅助参考 · '+bankInfo.numeric.length+' 组</summary>'+grid(['型号','样本量','日期'],bankInfo.numeric.map(x=>'<tr>'+[x.model,x.samples,x.date].map(cell).join('')+'</tr>'))+'</details><details><summary>Token 三档参考 · '+bankInfo.tokens.length+' 组</summary>'+grid(['型号','协议','输入量'],bankInfo.tokens.map(x=>'<tr>'+[x.model,x.protocol,x.counts.join(' / ')].map(cell).join('')+'</tr>'))+'</details><h3>LogitPing 0.8.0</h3><p class="hint">共 '+refs.length+' 款。只按相同型号和协议匹配，未独立复核。Claude 样本经 OpenRouter 采集。单次统计不能排除混合路由。</p>'+grid(['型号','采集方','协议','采集日期'],refs.map(v=>'<tr>'+[v.id,v.provider,v.apiFormat,v.collectedAt.slice(0,10)].map(cell).join('')+'</tr>')))
+ pop('指纹与计量参考库',libraryTable(bankInfo)+'<p class="hint">原厂直采有效记录 '+bankInfo.direct+' 条 · 可配对 '+bankInfo.pairs+' 个型号 · 同源稳定参考 '+bankInfo.repeats+' 个型号</p><details><summary>数字分布辅助参考 · '+bankInfo.numeric.length+' 组</summary>'+grid(['型号','样本量','日期'],bankInfo.numeric.map(x=>'<tr>'+[x.model,x.samples,x.date].map(cell).join('')+'</tr>'))+'</details><details><summary>Token 三档参考 · '+bankInfo.tokens.length+' 组</summary>'+grid(['型号','协议','输入量'],bankInfo.tokens.map(x=>'<tr>'+[x.model,x.protocol,x.counts.join(' / ')].map(cell).join('')+'</tr>'))+'</details><h3>LogitPing 0.8.0</h3><p class="hint">共 '+refs.length+' 款。只按相同型号和协议匹配，未独立复核。Claude 样本经 OpenRouter 采集。单次统计不能排除混合路由。</p>'+grid(['型号','采集方','协议','采集日期'],refs.map(v=>'<tr>'+[v.id,v.provider,v.apiFormat,v.collectedAt.slice(0,10)].map(cell).join('')+'</tr>')))
 }
 function trustRules(){
  pop('综合评分 · 80 分合格',`<p class="hint">模型真实性 35 分 · 掺水检测 20 分 · Token 计量 10 分 · 扣费核对 10 分 · 服务质量 25 分。</p>
@@ -164,13 +164,13 @@ function paint(){
  const advice=v==null?'':d.mode.includes('模拟')?'模拟 · 覆盖 '+(g.coverage??100)+'%':g.coverage!=null?'覆盖权重 '+g.coverage+'%':v<80?'建议暂缓接入':'可进入业务复测'
  const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
  const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
- const tabs=group.length>1?'<p class="hint">本组 '+group.length+' 个模型 · 合格 '+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
- $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ const tabs=d.captureOnly&&group.length?'<p class="hint">原厂采集 · '+group.filter(x=>x.grade.label==='已入库').length+' / '+group.length+' 轮已入库 · <button class="plain" onclick="captureGoogle()">查看基线库</button></p>':group.length>1?'<p class="hint">本组 '+group.length+' 个模型 · 合格 '+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
+ $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
  <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>':g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
- <div class="flex bottomrow"><small>${v==null?'暂不计分':g.legacy?'旧版规则':g.version==='special-1'?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':g.version==='special-1'?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
 }
 function retryOne(){
  const model=current.models[0]
@@ -197,13 +197,13 @@ function demo(){
  pop('体验示例',`<p class="hint">离线模拟不使用你的密钥，不消耗渠道额度。</p><div class="toolbox"><button onclick="runForm('离线模拟')">正常交付 · 体验合格报告</button><button onclick="runForm('断流模拟')">流式中断 · 查看扣分原因</button><button onclick="runForm('掺水模拟')">混合路由 · 后段切换模型</button><button onclick="runForm('降智模拟')">能力下降 · 对照进阶题</button></div><p id="sendError"></p>`)
 }
 function toolbox(){
- const tools=[['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
+ const tools=[['shield','Gemini 原厂采集','采集原厂指纹与计量参考','captureGoogle()'],['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
  pop('专业工具','<div class="toolbox">'+tools.map(([i,a,b,c])=>`<button onclick="modal.close();markNav(2);${c}"><span class="tile">${icon(i)}</span><div>${a}<small>${b}</small></div><span class="end">›</span></button>`).join('')+'</div>')
 }
 async function refresh(id){
  clearTimeout(timer)
  list=await api('reports')
- current=list.find(x=>x.id===(id||current?.id))||list.find(x=>x.check&&['运行中','排队中'].includes(x.state))||simpleRows().find(x=>x.mode==='真实调用')||null
+ current=(!id&&current?.captureOnly&&current?.group&&list.find(x=>x.group===current.group&&x.state==='运行中'))||list.find(x=>x.id===(id||current?.id))||list.find(x=>x.check&&['运行中','排队中'].includes(x.state))||simpleRows().find(x=>x.mode==='真实调用')||null
  if(view==='simple'){if($('summary'))paint();else dashboard(current)}
  else if(view==='history')historyPage()
  else if(view==='report')render()
@@ -212,3 +212,64 @@ async function refresh(id){
 refresh()
 
 
+function libraryTable(info){
+ const rows=info.library||[]
+ if(!rows.length)return '<p class="price">暂无近 72 小时的有效原厂指纹。社区参考单独展示，不计入直采。</p>'
+ return '<div class="scroll">'+grid(['型号 / 协议','本版轮数','参考状态','Token','独立校准','最早到期'],rows.map(r=>'<tr>'+[r.model+' · '+names[r.protocol],r.rounds,r.status+(r.peer?' · '+r.peer:'')+(r.items?' · '+r.items+' 题':''),r.token?'两轮一致':'待复采',r.threshold==null?'—':(r.valid?'有效 '+r.valid:'候选 '+r.n+' / 至少 19')+' · '+(100*r.threshold).toFixed(1)+'%',new Date(r.expiry*1000).toLocaleString()].map(cell).join('')+'</tr>'))+'</div>'
+}
+async function captureGoogle(){
+ const root='https://generativelanguage.googleapis.com'
+ pop('Gemini 原厂采集',`<p class="hint">只连接 Google 官方 API，密钥不入库。选择两个不同型号，各采两轮，可自动建立双参考。型号或版本不同时分开存放。</p>
+ <div id="gLibrary">正在读取基线…</div>
+ <label>Google AI Studio API Key<input id="gKey" autocomplete="off" type="password" placeholder="请输入原厂密钥"></label>
+ <button id="gLoad">读取官方型号</button>
+ <div id="gList" style="max-height:190px;overflow:auto"></div>
+ <label>采集轮数<select id="gRounds"><option value="2">两轮 · 建立稳定参考</option><option value="1">一轮 · 补采或校准</option><option value="19">19 轮 · 独立校准（已有双参考的单型号）</option></select></label>
+ <p id="gBudget" class="price">每型号每轮 63 次调用，按原厂实际用量收费。</p>
+ <p class="hint">每轮 60 道指纹题、3 次计量。双参考建立后，后续独立批次用于校准，至少需 19 轮有效样本。不会自动追加付费调用。</p>
+ <p id="gError" role="alert"></p><button class="primary" disabled id="gStart">开始采集</button>`)
+ const box=$('gLibrary'),key=$('gKey'),load=$('gLoad'),go=$('gStart'),area=$('gList'),err=$('gError'),rounds=$('gRounds'),budget=$('gBudget')
+ let ticket='',stamp=0
+ api('standards').then(x=>box.innerHTML=libraryTable(x)).catch(e=>box.textContent=e.message)
+ const selected=()=>Array.from(area.querySelectorAll('input:checked'),n=>n.value)
+ function update(){
+   const count=selected().length,n=count*Number(rounds.value)
+   go.disabled=!ticket||!count||count>4||(n>=19&&count!==1)||submitting||list.some(d=>['运行中','排队中'].includes(d.state))
+   budget.textContent=n>=19&&count>1?'批量校准仅可选择一个型号':count>4?'每次最多选择 4 个型号':n?'最多 '+n*63+' 次原厂请求，单次输出上限 1024 Token，串行约需至少 '+Math.ceil(3*(n*63-1)/60)+' 分钟，按原厂实际用量收费。':'每型号每轮 63 次调用，按原厂实际用量收费。'
+ }
+ key.oninput=()=>{stamp++;ticket='';area.replaceChildren();load.disabled=false;err.textContent='';update()}
+ area.onchange=rounds.onchange=update
+ load.onclick=async()=>{
+   if(!key.value.trim()){err.textContent='请输入 Google 原厂密钥';return}
+   const id=++stamp
+   ticket='';update();load.disabled=true;err.textContent='正在连接 Google…'
+   try{
+     const q=await api('catalogue',{url:root,key:key.value.trim()})
+     if(id!==stamp||!key.isConnected)return
+     if(!q.google)throw Error('目录来源异常')
+     const models=q.models.filter(x=>x.kind==='enroll'&&/^gemini-[\w.-]+$/.test(x.id))
+     area.replaceChildren()
+     for(const m of models){
+       const label=document.createElement('label'),input=document.createElement('input')
+       input.type='checkbox';input.value=m.id;input.style.width='auto'
+       label.append(input,' '+m.id);area.append(label)
+     }
+     ticket=q.ticket
+     err.textContent=models.length?'':'该密钥未列出可采集的 Gemini 型号'
+   }catch(e){if(id===stamp)err.textContent=e.message}
+   finally{if(id===stamp){load.disabled=false;update()}}
+ }
+ go.onclick=async()=>{
+   if(go.disabled)return
+   if(rounds.value==='19'&&!confirm('确认执行最多 1197 次原厂请求？费用按 Google 实际调用收取。'))return
+   go.disabled=true;submitting=true
+   const payload={mode:'真实调用',auto:true,confirm:true,key:key.value.trim(),ticket,models:selected(),captureRounds:Number(rounds.value)}
+   key.value='';ticket=''
+   try{
+     const result=await api('start',payload)
+     modal.close();view='simple';dashboard();await refresh(result.id)
+   }catch(e){err.textContent=e.message+'，请重新读取目录'}
+   finally{submitting=false;update();buttonState()}
+ }
+ modal.addEventListener('close',()=>{key.value='';stamp++;ticket=''},{once:true})
+}

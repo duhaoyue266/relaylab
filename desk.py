@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -80,7 +80,8 @@ async def reports():
         rows=[r for r in d['rows'] if r['kind']=='生成']
         d['grade']=grade.score(d)
         if d.get('check'):d['grade']=grade.integrated(d,d['grade'])
-        diagnosis.annotate(d)
+        if d.get('captureOnly'):calibration.annotate(d)
+        else:diagnosis.annotate(d)
         d['latency']=latency_summary([r['ms'] for r in rows if r['result']=='通过' and r['ms']!=None])
     return out
 
@@ -297,7 +298,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         if r.get('diagnosis') in diagnosis.BLOCK or fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
                             d['state']='安全暂停';return
                         if r['result']!='通过':break
-            if base and any(r['result']=='通过' for r in d['rows']):
+            if base and (d.get('captureOnly') or any(r['result']=='通过' for r in d['rows'])):
                 await automatic.inspect_batch(d,base,url,key,event,save,consume)
             d['state']='已停止' if event.is_set() else ('安全暂停' if d.get('probePaused') else '已完成')
     except Exception:d['state']='执行异常'
@@ -319,7 +320,10 @@ async def start(req:Request):
             if x.get('confirm') is not True:raise HTTPException(400,'请确认请求上限')
             url,selected=resolve_catalogue(dict(x,_queue=True))
             prior=[json.loads(row[0]) for row in db.execute("select data from reports where json_extract(data,'$.suite') is not null order by rowid desc")]
-            group,jobs=queueing.prepare(selected,url,mode,prior)
+            if 'captureRounds' in x:
+                try:group,jobs=calibration.prepare(selected,url,x['captureRounds'],enrollment.build(db) if x['captureRounds']==19 else None)
+                except ValueError:raise HTTPException(400,'请使用 Google 官方 Gemini 型号。批量校准仅支持一个已有未校准双参考的型号')
+            else:group,jobs=queueing.prepare(selected,url,mode,prior)
             for d,_ in reversed(jobs):save(d)
             event=active[group]=asyncio.Event()
             asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))

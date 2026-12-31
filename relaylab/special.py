@@ -239,6 +239,9 @@ def apply(d,g):
     if score>=80 and g['label']=='合格' and not reasons:label='合格'
     if label=='待复核' and not reasons:reasons.append('缺少可判定的双参考')
     if label=='不合格' and not reasons:reasons.append('已核实项失分超过 20 分')
+    if d.get('calibrationPolicy') and d.get('mode')=='真实调用' and d.get('check')=='dual' and not (d.get('proof') or {}).get('calibrated'):
+        reasons.append('双参考尚未通过独立校准')
+        if label=='合格':label='待复核'
     if cover<100:reasons.append(f'{100-cover:.2f} 分缺少证据，未折算')
     g.update(version='special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
     return g

@@ -1,5 +1,5 @@
 """A serial group of independent model reports, sharing only a stop event."""
-import asyncio,secrets
+import asyncio,secrets,time
 from datetime import datetime
 from . import diagnosis,engine,planner
 
@@ -8,7 +8,7 @@ def new_report(model,plan,url,mode,group,index,count,budget,prior):
     d=dict(id=secrets.token_hex(8),group=group,position=index,groupSize=count,state='排队中',
         date=datetime.now().strftime('%Y-%m-%d %H:%M'),name=model+' · 综合测评',mode=mode,models=[model],
         protocol=plan['protocol'],rows=[],limit=6,plan=list(pack['tasks']),check=plan['kind'],
-        budget=budget,httpConfirmed=url.startswith('http://'),phase='等待前一型号')
+        budget=budget,calibrationPolicy=1,httpConfirmed=url.startswith('http://'),phase='等待前一型号')
     engine.configure(d,url,prior)
     engine.standards.plan(d,prior)
     d['version']='oneclick-6'
@@ -29,7 +29,7 @@ async def process(group,jobs,url,key,event,active,save,run):
     try:
         for i,(d,paths) in enumerate(jobs):
             if event.is_set() or stop_all:
-                d['state']='已取消' if event.is_set() else '前序鉴权或额度异常，未执行'
+                d['state']='已取消' if event.is_set() else '前序采集未达标，未执行' if d.get('captureOnly') else '前序鉴权或额度异常，未执行'
                 save(d)
                 continue
             try:
@@ -39,6 +39,19 @@ async def process(group,jobs,url,key,event,active,save,run):
                 if i and d['mode']=='真实调用':
                     try:await asyncio.wait_for(event.wait(),3)
                     except TimeoutError:pass
+                if d.get('captureOnly'):
+                    if time.time()>=d.get('trainingExpiry',float('inf')):
+                        d['state']='训练参考已过期'
+                        stop_all=True
+                        continue
+                    d['epoch']=time.time()
+                    await run(d,url,key,event,paths[0][1],stage='capture')
+                    stop_all=d['state']!='已完成' or not d.get('enrolled')
+                    if not stop_all and d.get('expectedVersion'):
+                        if any(r.get('returned_hash')!=d['expectedVersion'] for r in d['rows'] if r.get('pair')):
+                            d['captureWarning']='原厂版本变化，已停止后续校准'
+                            stop_all=True
+                    continue
                 for j,(alt,base) in enumerate(paths):
                     if event.is_set():d['state']='已停止';break
                     if j:
@@ -66,6 +79,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                     stop_all=last.get('status') in (401,402,429) or last.get('diagnosis') in ('额度不足','限流','认证失败','重定向已阻止')
             except Exception:
                 d['state']='执行异常'
+                if d.get('captureOnly'):stop_all=True
             finally:
                 save(d)
     finally:
