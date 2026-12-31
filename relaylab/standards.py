@@ -35,8 +35,10 @@ def numeric(model,p):
     return matches[0] if len(matches)==1 else None
 
 def plan(d,history):
+    from . import special
     model=d['models'][0]
     p=d['protocol']
+    d['specialVersion']=1
     ref=TOKEN_BANK.get((p,model))
     d['standard']=dict(version=METHOD,reference=ref)
     recent=[old for old in history if old.get('standard',{}).get('version')==METHOD and
@@ -53,6 +55,7 @@ def plan(d,history):
     d['plan'] += [dict(task_type='meter',steps=1,index=i,title='输入计量 · '+t) for i,t in enumerate(('短','中','长'))]
     if d['check']=='numeric':
         d['plan'] += [dict(task_type='numeric',steps=1,index=i,title=f'分布采样 {i+1}') for i in range(24)]
+    d['plan']+=special.plan(p,model)
 
 def request(d,kind,index):
     p=d['protocol']

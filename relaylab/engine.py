@@ -211,5 +211,9 @@ def grade(d):
         if alerts:
             reasons=alerts+[r for r in reasons if r!='本轮未见关键异常']
             if score>=80:label='待复核'
-    return dict(version=VERSION,points=score,raw=raw,label=label,threshold=80,parts=parts,coverage=cover,caps=caps,reasons=reasons,evidence=ev)
+    result=dict(version=VERSION,points=score,raw=raw,label=label,threshold=80,parts=parts,coverage=cover,caps=caps,reasons=reasons,evidence=ev)
+    if d.get('specialVersion'):
+        from . import special
+        return special.apply(d,result)
+    return result
 

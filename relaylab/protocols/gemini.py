@@ -112,7 +112,7 @@ def parse_response(status: int, body: dict | None, raw_text: str | None = None) 
         texts = []
         calls = []
         for p in parts:
-            if "text" in p:
+            if not p.get("thought") and "text" in p:
                 texts.append(p["text"])
             if "functionCall" in p:
                 calls.append(p["functionCall"])
@@ -163,7 +163,7 @@ def parse_stream(chunks: list[str]) -> dict:
         for c in (obj.get("candidates") or []):
             parts = ((c.get("content") or {}).get("parts") or [])
             for p in parts:
-                if "text" in p and p["text"]:
+                if not p.get("thought") and "text" in p and p["text"]:
                     if first_content is None:
                         first_content = idx
                     texts.append(p["text"])

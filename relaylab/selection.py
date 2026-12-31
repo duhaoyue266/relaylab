@@ -30,6 +30,7 @@ def candidates(root,model,primary,hints):
     return list(dict.fromkeys([primary,*hints,*extra]))[:3]
 
 def plan(root,model,p,refs):
+    from . import special
     kind,base=refs.get((p,model),('none',{}))
     if enrollment.vendor(root,p):kind,base='enroll',{'id':'direct'}
     if kind=='none' and community.match(p,model):
@@ -38,7 +39,7 @@ def plan(root,model,p,refs):
         kind,base='numeric',{'id':standards.numeric(model,p)['model'],'maxTokens':2048}
     extra=6 if (p,model) in engine.secondary.DATA and kind!='enroll' else 0
     return dict(protocol=p,kind=kind,base=base.get('id'),tokens=base.get('maxTokens',1024),
-                normal=engine.profile(model,p)['output'],limit=3+extra+{'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
+                normal=2048,limit=len(special.plan(p,model))+3+extra+{'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
 
 def bundle(root,model,p,hints,refs):
     plans=[plan(root,model,k,refs)[0] for k in candidates(root,model,p,hints)]

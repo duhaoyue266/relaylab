@@ -46,8 +46,10 @@ async def error_info(resp,r):
             if isinstance(e,dict):
                 r['fields']=[k for k in ('message','type','param','code','status') if k in e]
                 r['errorCodes']=[v for v in ('new_api_error','invalid_request_error','invalid_argument','model_not_found','insufficient_quota','invalid_api_key','rate_limit_error','unsupported_parameter','resource_exhausted','unavailable') if v in text.lower()]
-                r['parameters']=[p for p in ('max_tokens','max_completion_tokens','temperature','top_p','thinkingLevel','reasoning_effort','tools','response_format','model') if p in text]
+                r['parameters']=[p for p in ('max_tokens','max_completion_tokens','temperature','top_p','topP','thinkingLevel','thinking_level','reasoning.effort','reasoning_effort','tools','response_format','model') if p in text]
     except (ValueError,RecursionError):pass
+    if r.get('task')=='special':
+        r['rangeError']=any(x in text.lower() for x in ('out of range','must be between','must be in','at least','less than','greater than','invalid value','invalid enum','expected one of','supported values','valid values','范围','取值'))
     r['diagnosis']=category(resp.status_code,text)
     r['bodyType']='JSON' if 'json' in resp.headers.get('content-type','') else '非 JSON' if buf else '空响应'
     wait=resp.headers.get('retry-after','')
@@ -65,7 +67,7 @@ def fallback(r):
 
 def describe(d):
     rows=d['rows']
-    bad=[r for r in rows if r['result'] not in ('通过','发送中','已采样','参考相符') and (r.get('diagnosis') or not r.get('status') or r['status']!=200 or '超时' in r['result'])]
+    bad=[r for r in rows if r['result'] not in ('通过','发送中','已采样','参考相符','按预期拒绝') and (r.get('diagnosis') or not r.get('status') or r['status']!=200 or '超时' in r['result'])]
     notes=[]
     for r in bad:
         status=r.get('status')
@@ -83,6 +85,13 @@ def annotate(d):
     d['diagnostics']=describe(d)
     if d.get('switched'):
         d['diagnostics'].insert(0,'已改用 '+NAMES[d['protocol']]+' 完成试连。原接口失败单列，不代表已经确定故障根因。')
+    g=d.get('grade',{})
+    if not d.get('specialVersion') and not g.get('legacy') and g.get('evidence') and g.get('points')!=None and g.get('parts'):
+        earned=round(sum(x['value'] for x in g['parts']),2)
+        g['legacy']=f"旧版折算 · 实得 {earned} / {g.get('coverage',100)}"
+        g['label']='旧版 · '+g['label']
+        issues=['结构化输出未通过'] if any(r.get('task')=='json_schema' and r['result']!='通过' for r in rows) else []
+        g['reasons']=[g['legacy']]+issues+g['reasons']
     n=sum(r['kind']=='生成' and r['result']!='发送中' for r in rows)
     d['unexecuted']=max(0,d['limit']-n)
     if d['state'] in ('运行中','排队中'):

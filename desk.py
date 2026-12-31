@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -112,6 +112,7 @@ async def consume(resp,p,r,start):
         return {},{}
     stream='text/event-stream' in resp.headers.get('content-type','')
     lines=[]
+    previous=length=0
     size=0
     obj={}
     adapter=protocols.ADAPTERS[p]
@@ -121,7 +122,13 @@ async def consume(resp,p,r,start):
         lines.append(line+'\n')
         if stream and not line:
             parsed=adapter.parse_stream(lines)
-            if parsed.get('content') and not r['ttft']:r['ttft']=round((time.monotonic()-start)*1000,2)
+            count=len(parsed.get('content') or '')
+            if count>length:
+                now=round((time.monotonic()-start)*1000,2)
+                if previous:r['maxGapMs']=round(max(r.get('maxGapMs',0),now-previous),2)
+                else:r['ttft']=now
+                previous,length=now,count
+                r['contentEvents']=1+r.get('contentEvents',0)
             if parsed.get('event_count',0)>256:raise ValueError()
     if stream:
         parsed=adapter.parse_stream(lines)
@@ -219,6 +226,10 @@ async def run(d,url,key,event,base=None,stage=None):
                         req=engine.standards.request(d,kind,t['index'])
                         body=req['body']
                         expected='OK'
+                    if kind=='special':
+                        d['phase']=t['title']
+                        req,expected,stream=special.build(d,t['code'])
+                        body=req['body']
                     for idx in range(t['steps']):
                         if d['rows'] and live:
                             try:await asyncio.wait_for(event.wait(),3)
@@ -228,6 +239,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
                         r.update(task=kind,index=t.get('index'),protocol=p,attempt=len(d['rows'])+1)
+                        if kind=='special':r.update(kind='专项',code=t['code'])
                         if kind in ('auxiliary','meter','numeric'):r['kind']='验真'
                         if kind=='ability':
                             r['seed']=seed+t['index']
@@ -268,6 +280,8 @@ async def run(d,url,key,event,base=None,stage=None):
                                 elif r['status']==200:
                                     if kind=='auxiliary':out['content']=engine.secondary.normalize(out.get('content') or '')
                                     r['result']=engine.standards.result(r,d,out) if kind in ('meter','numeric') else verify(p,r,out,obj,expected,tool,s.get('tool_arg_value'),stream,body)
+                                    if kind=='special':r['result']=special.observe(r,d,out,obj,r['result'])
+                                elif kind=='special' and special.boundary(r):r['result']='按预期拒绝'
                                 elif r['result']=='发送中':r['result']='非预期状态'
                         except (TimeoutError,httpx.TimeoutException):
                             r.update(result='响应后超时' if r['status'] else '响应前超时',networkTimeout=True,diagnosis='请求超时')
@@ -279,6 +293,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         save(d)
                         if stage=='probe':return
                         fails=fails+1 if not engine.valid(r) and r['result'] not in ('已采样','无有效数字') else 0
+                        if kind=='special' and r['status'] in (200,400,415,422) and not r.get('networkTimeout'):fails=0
                         if r.get('diagnosis') in diagnosis.BLOCK or fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
                             d['state']='安全暂停';return
                         if r['result']!='通过':break
@@ -310,7 +325,7 @@ async def start(req:Request):
             asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))
             return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
-            check=dict(kind='dual',limit=81)
+            check=dict(kind='dual',limit=81+len(special.plan('chat','demo-model')))
             base=automatic.demo_base()
             x.update(protocol='chat',models='demo-model',url='')
         x['pack']='quick'

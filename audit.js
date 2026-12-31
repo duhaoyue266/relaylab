@@ -68,7 +68,7 @@ function bill(){
 }
 function resetBill(){$('csv').value='';for(let i=0;i<3;i++)$('price'+i).value='';$('version').value='';$('price3').value='1';calc(false)}
 function template(){
- const rows=billBatch.rows.filter(r=>['生成','验真','首次试连','兼容复测'].includes(r.kind)).filter(r=>r.model===$('bm').value&&(r.side||'relay')===$('side').value)
+ const rows=billBatch.rows.filter(r=>['生成','验真','专项','首次试连','兼容复测'].includes(r.kind)).filter(r=>r.model===$('bm').value&&(r.side||'relay')===$('side').value)
  fileOut('ledger.csv','batch,seq,tx,type,amount,currency\r\n'+rows.map(r=>[billBatch.id,r.seq,'','charge','',$('currency').value].join(',')).join('\r\n'))
 }
 function exportBill(){

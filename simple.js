@@ -29,7 +29,7 @@ function art(){
 const simpleRows=()=>list.filter(x=>!x.pairStats)
 function markNav(i){document.querySelectorAll('header nav button').forEach((b,j)=>b.classList.toggle('on',j===i))}
 async function signOut(){await api('logout',{});location.reload()}
-function latest(){return simpleRows().find(d=>d.state==='运行中')||simpleRows().find(d=>d.mode==='真实调用'&&d.grade.points!=null)||simpleRows().find(d=>d.mode==='历史导入')||simpleRows()[0]}
+function latest(){return simpleRows().find(d=>d.state==='运行中')||simpleRows().find(d=>d.mode==='真实调用')||simpleRows().find(d=>d.mode==='历史导入')||simpleRows()[0]}
 let chosen=[],retryModel=null
 let catalogueTicket='',lookupVersion=0,lookupTimer,choices=[],submitting=false
 function dashboard(d){
@@ -103,7 +103,7 @@ function updateCost(){
  }
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
  const amount=picked.reduce((s,x)=>s+x.limit,0)
- const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。含三档 Token 核验，逐型号出报告。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
+ const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和长文等专项，额外约 6 万输入 Token 及媒体费用，按模型分别出分。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
  $('estimate').textContent=msg
  $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
  buttonState()
@@ -152,7 +152,7 @@ function historyPage(){
  view='history';markNav(1)
  page.innerHTML='<div class="flex"><h1>测评记录</h1><button class="end primary" onclick="dashboard()">新建测评</button></div><section class="recent">'+entries(list)+'</section>'
 }
-function tone(g){return g.points==null?'#6652db':g.points>=80?'#0a967e':'#d9564d'}
+function tone(g){return g.points==null||g.label==='待复核'||g.legacy?'#6652db':g.points>=80?'#0a967e':'#d9564d'}
 function paint(){
  const d=current
  $('recentList').innerHTML=recent()
@@ -164,13 +164,13 @@ function paint(){
  const advice=v==null?'':d.mode.includes('模拟')?'模拟 · 覆盖 '+(g.coverage??100)+'%':g.coverage!=null?'覆盖权重 '+g.coverage+'%':v<80?'建议暂缓接入':'可进入业务复测'
  const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
  const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
- const tabs=group.length>1?'<div class="flex" style="gap:6px;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points??x.grade.label}</button>`).join('')+'</div>':''
- $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?'未评分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ const tabs=group.length>1?'<p class="hint">本组 '+group.length+' 个模型 · 合格 '+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
+ $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
  <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>':g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
- <div class="flex bottomrow"><small>${v==null?'暂不计分':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="flex bottomrow"><small>${v==null?'暂不计分':g.legacy?'旧版规则':g.version==='special-1'?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
 }
 function retryOne(){
  const model=current.models[0]
