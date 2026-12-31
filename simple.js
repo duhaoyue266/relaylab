@@ -28,6 +28,7 @@ function art(){
 }
 const simpleRows=()=>list.filter(x=>!x.pairStats)
 function markNav(i){document.querySelectorAll('header nav button').forEach((b,j)=>b.classList.toggle('on',j===i))}
+async function signOut(){await api('logout',{});location.reload()}
 function latest(){return simpleRows().find(d=>d.state==='运行中')||simpleRows().find(d=>d.mode==='真实调用'&&d.grade.points!=null)||simpleRows().find(d=>d.mode==='历史导入')||simpleRows()[0]}
 let chosen=[],retryModel=null
 let catalogueTicket='',lookupVersion=0,lookupTimer,choices=[],submitting=false
@@ -102,7 +103,7 @@ function updateCost(){
  }
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
  const amount=picked.reduce((s,x)=>s+x.limit,0)
- const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。自动试连与兼容复测，逐型号出报告。'+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
+ const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。含三档 Token 核验，逐型号出报告。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
  $('estimate').textContent=msg
  $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
  buttonState()
@@ -127,8 +128,8 @@ function recent(){
  return simpleRows().slice(0,3).map(d=>`<button class="recentrow" onclick="selectGrade(${list.indexOf(d)})"><span class="source">${esc(d.mode)}</span><span>${esc(d.name)}</span><b style="color:${tone(d.grade)}">${d.grade.points??'—'} · ${d.grade.label}</b> ›</button>`).join('')||'<p>尚无记录</p>'
 }
 async function communityBank(){
- const refs=await api('community')
- pop('社区指纹库 · LogitPing 0.8.0','<p class="hint">共 '+refs.length+' 款。只按相同型号和协议匹配，未独立复核。Claude 样本经 OpenRouter 采集。单次统计不能排除混合路由。</p>'+grid(['型号','采集方','协议','采集日期'],refs.map(v=>'<tr>'+[v.id,v.provider,v.apiFormat,v.collectedAt.slice(0,10)].map(cell).join('')+'</tr>')))
+ const refs=await api('community');const bankInfo=await api('standards')
+ pop('指纹与计量参考库','<p class="hint">原厂直采有效记录 '+bankInfo.direct+' 条 · 可配对 '+bankInfo.pairs+' 个型号 · 同源稳定参考 '+bankInfo.repeats+' 个型号</p><details><summary>数字分布辅助参考 · '+bankInfo.numeric.length+' 组</summary>'+grid(['型号','样本量','日期'],bankInfo.numeric.map(x=>'<tr>'+[x.model,x.samples,x.date].map(cell).join('')+'</tr>'))+'</details><details><summary>Token 三档参考 · '+bankInfo.tokens.length+' 组</summary>'+grid(['型号','协议','输入量'],bankInfo.tokens.map(x=>'<tr>'+[x.model,x.protocol,x.counts.join(' / ')].map(cell).join('')+'</tr>'))+'</details><h3>LogitPing 0.8.0</h3><p class="hint">共 '+refs.length+' 款。只按相同型号和协议匹配，未独立复核。Claude 样本经 OpenRouter 采集。单次统计不能排除混合路由。</p>'+grid(['型号','采集方','协议','采集日期'],refs.map(v=>'<tr>'+[v.id,v.provider,v.apiFormat,v.collectedAt.slice(0,10)].map(cell).join('')+'</tr>')))
 }
 function trustRules(){
  pop('综合评分 · 80 分合格',`<p class="hint">模型真实性 35 分 · 掺水检测 20 分 · Token 计量 10 分 · 扣费核对 10 分 · 服务质量 25 分。</p>

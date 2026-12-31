@@ -13,6 +13,7 @@ data/
 *.key
 *.html
 !desk.html
+!login.html
 docs/acceptance.md
 docs/implementation-plan.md
 docs/xuanshi-review.md

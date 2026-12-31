@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import native,grade,automatic,engine,diagnosis,queueing
+from relaylab import access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -49,13 +49,19 @@ def archive():
     save(d)
 archive()
 
+login=access.deployed()
+
 @app.middleware('http')
 async def guard(req:Request,next):
     host=f'127.0.0.1:{c.PORT}'
-    if req.headers.get('host')!=host or (req.method!='GET' and (req.headers.get('origin')!=os.environ.get('RELAYLAB_ORIGIN','http://'+host) or req.headers.get('x-op')!=token)):
-        return JSONResponse({},403)
-    res=await next(req)
-    res.headers.update({'Cache-Control':'no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"})
+    origin=os.environ.get('RELAYLAB_ORIGIN','http://'+host)
+    if req.headers.get('host')!=host:return JSONResponse({},403)
+    res=await login.handle(req) if login else None
+    if res is None:
+        if req.method!='GET' and (req.headers.get('origin')!=origin or req.headers.get('x-op')!=token):
+            return JSONResponse({},403)
+        res=await next(req)
+    res.headers.update({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"})
     return res
 
 @app.get('/favicon.ico')
@@ -65,7 +71,7 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')).replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
@@ -131,6 +137,7 @@ async def consume(resp,p,r,start):
         r['usage']=usage(obj.get('usage') or obj.get('usageMetadata'))
     if obj.get('error') or parsed.get('error'):
         r['diagnosis']=diagnosis.category(resp.status_code,str(obj.get('error') or parsed.get('error'))[:4096])
+    engine.standards.observe(r,obj,resp.headers)
     r['stream']=stream
     return parsed,obj
 
@@ -207,6 +214,11 @@ async def run(d,url,key,event,base=None,stage=None):
                         req,q=engine.secondary.spec(model,p,t['index'])
                         body=req['body']
                         expected=q['answer']
+                    if kind in ('meter','numeric'):
+                        d['phase']='Token 计量对照' if kind=='meter' else '数字分布辅助复核'
+                        req=engine.standards.request(d,kind,t['index'])
+                        body=req['body']
+                        expected='OK'
                     for idx in range(t['steps']):
                         if d['rows'] and live:
                             try:await asyncio.wait_for(event.wait(),3)
@@ -216,7 +228,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
                         r.update(task=kind,index=t.get('index'),protocol=p,attempt=len(d['rows'])+1)
-                        if kind=='auxiliary':r['kind']='验真'
+                        if kind in ('auxiliary','meter','numeric'):r['kind']='验真'
                         if kind=='ability':
                             r['seed']=seed+t['index']
                             r['question_hash']=hashlib.sha256(step['messages'][0]['content'].encode()).hexdigest()
@@ -238,6 +250,12 @@ async def run(d,url,key,event,base=None,stage=None):
                                     out,obj=await consume(resp,p,r,start)
                                     if d.get('check') and not r['usage']:
                                         r['usage']=dict(prompt_tokens=40,completion_tokens=5,total_tokens=45,cached_tokens=0)
+                                    if kind=='meter':
+                                        count=(80,257,729)[t['index']]
+                                        if p=='gemini':r['usage']=dict(promptTokenCount=count,candidatesTokenCount=1,totalTokenCount=count+1,cachedContentTokenCount=0)
+                                        elif p=='messages':r['usage']=dict(input_tokens=count,output_tokens=1,cache_read_input_tokens=0,cache_creation_input_tokens=0)
+                                        elif p=='responses':r['usage']=dict(input_tokens=count,output_tokens=1,cached_tokens=0,total_tokens=count+1)
+                                        else:r['usage']=dict(prompt_tokens=count,completion_tokens=1,total_tokens=count+1,cached_tokens=0)
                                 if live and isinstance(obj,dict):
                                     returned=obj.get('model') or obj.get('modelVersion') or (obj.get('response') or {}).get('model')
                                     if isinstance(returned,str) and returned:
@@ -249,7 +267,7 @@ async def run(d,url,key,event,base=None,stage=None):
                                     r['result']='接口错误'
                                 elif r['status']==200:
                                     if kind=='auxiliary':out['content']=engine.secondary.normalize(out.get('content') or '')
-                                    r['result']=verify(p,r,out,obj,expected,tool,s.get('tool_arg_value'),stream,body)
+                                    r['result']=engine.standards.result(r,d,out) if kind in ('meter','numeric') else verify(p,r,out,obj,expected,tool,s.get('tool_arg_value'),stream,body)
                                 elif r['result']=='发送中':r['result']='非预期状态'
                         except (TimeoutError,httpx.TimeoutException):
                             r.update(result='响应后超时' if r['status'] else '响应前超时',networkTimeout=True,diagnosis='请求超时')
@@ -260,7 +278,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         r['ms']=round((time.monotonic()-start)*1000,1)
                         save(d)
                         if stage=='probe':return
-                        fails=fails+1 if not engine.valid(r) else 0
+                        fails=fails+1 if not engine.valid(r) and r['result'] not in ('已采样','无有效数字') else 0
                         if r.get('diagnosis') in diagnosis.BLOCK or fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
                             d['state']='安全暂停';return
                         if r['result']!='通过':break
@@ -292,7 +310,7 @@ async def start(req:Request):
             asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))
             return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
-            check=dict(kind='dual',limit=78)
+            check=dict(kind='dual',limit=81)
             base=automatic.demo_base()
             x.update(protocol='chat',models='demo-model',url='')
         x['pack']='quick'
@@ -310,6 +328,7 @@ async def start(req:Request):
         d.update(httpConfirmed=url.startswith('http://'),check=check['kind'],budget=check['limit'],phase='服务与用量检查',name=models[0]+' · 综合测评')
         prior=(json.loads(row[0]) for row in db.execute('select data from reports order by rowid desc'))
         engine.configure(d,url,prior)
+        engine.standards.plan(d,[])
     save(d)
     event=active[d['id']]=asyncio.Event()
     asyncio.create_task(run(d,url,key,event,base))

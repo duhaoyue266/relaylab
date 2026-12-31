@@ -8,8 +8,9 @@ function assessmentRules(){
 function auditFacts(d){
  const v=d.grade.evidence
  if(!v)return {}
- return {'参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
+ return {'参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集',numeric:'AI-Infra-Guard 辅助分布',repeat:'同源稳定题'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
  '模型验真':v.identity,'掺水筛查':v.route,'上游线索':v.source,'授权范围':v.warning,
+ ...(v.origin?{'接入入口':v.origin.entry,'供应方信号':v.origin.families.join('、')||'无','网关线索':v.origin.gateways.join('、')||'无','响应结构':JSON.stringify(v.origin.structures),'有追踪标记':v.origin.traced+' / '+v.origin.samples,'计量参考':v.meter.reference?.source||'没有匹配参考','短 / 中 / 长输入':v.meter.actual.map(t=>t??'—').join(' / '),'参考值':v.meter.reference?.counts.join(' / ')||'—','输入偏差':v.meter.delta.map(t=>t??'—').join(' / '),'计量结论':v.meter.label}:{}),
  '能力表现':v.correct+' / '+v.valid+' 道有效题正确，共 12 道',
  '能力变化':v.quality,'能力对照':v.reference?v.reference+' · 退步 '+v.loss+' 题，改善 '+v.gain+' 题':'未取得完整对照',
  '辅助指纹':v.auxCount?v.auxMatch+' / '+v.auxCount+' 个高频答案相符':'未取得可比样本',
@@ -27,7 +28,7 @@ function assessmentSummary(d){
  const g=d.grade,v=g.evidence
  if(!v)return ''
  const short=s=>esc(s)
- return '<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',g.parts[3].desc+' · 计量 '+g.parts[2].value+'/10']].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
+ return '<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
 }
 
 function autoShelf(){

@@ -3,7 +3,7 @@ import hashlib,json,random,re,time,math
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
-from . import native,ledger,secondary
+from . import native,ledger,secondary,standards
 
 VERSION='trust-4'
 SUITE='ability-1'
@@ -132,6 +132,7 @@ def evidence(d):
     call=proof.get('call','abstain')
     dual=d['check']=='dual'
     identity={'consistent':'与参考行为一致','different':'行为偏离参考','mixed':'出现两类参考特征'}.get(call,'证据不足')
+    if d['check'] in ('numeric','repeat'):identity=proof.get('verdict','样本不足')
     if d['check']=='enroll':identity='已采集原厂参考' if d.get('enrolled') else '参考采集不完整'
     route=('疑似混合路由' if call=='mixed' else '返回版本变化，需复核' if len(ids)>1 else
            '本批未检出混合' if dual and call=='consistent' else '缺少可判双参考')
@@ -196,5 +197,19 @@ def grade(d):
         if label=='合格':label='待复核'
     if d['check']=='enroll':reasons=[ev['identity']]+[s for s in reasons if s!=ev['identity'] and s!=ev['route']]
     if not reasons:reasons.append('本轮未见关键异常')
+    if 'standard' in d:
+        origin=standards.provenance(d)
+        meter=standards.meter_summary(d)
+        ev.update(origin=origin,source=origin['label'],meter=meter)
+        alerts=[]
+        if len(origin['families'])>1 or origin['mismatch']:alerts.append('上游线索冲突')
+        if meter['label'] in ('输入量未随长度增长','固定偏移，核对模板','偏移随长度变化，需复核','最近两次直采版本或计量不一致'):
+            alerts.append(meter['label'])
+        if d['check']=='numeric' and '偏离' in ev['identity']:alerts.append(ev['identity'])
+        if d.get('check')=='repeat' and d.get('proof',{}).get('valid',0)>=30:
+            if d['proof']['same']/d['proof']['valid']<.7:alerts.append('稳定题差异较大，待复采')
+        if alerts:
+            reasons=alerts+[r for r in reasons if r!='本轮未见关键异常']
+            if score>=80:label='待复核'
     return dict(version=VERSION,points=score,raw=raw,label=label,threshold=80,parts=parts,coverage=cover,caps=caps,reasons=reasons,evidence=ev)
 

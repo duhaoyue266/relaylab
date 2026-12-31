@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.ico"><title>登录 · 衡鉴 RelayLab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172f38;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;background:radial-gradient(ellipse at 15% 85%,#d4e8e8,transparent 55%),#f2f6f7;display:grid;place-items:center;min-height:100svh;padding:24px}
+main{display:grid;grid-template-columns:1.05fr 1fr;width:min(940px,100%);border-radius:26px;overflow:hidden;background:white;box-shadow:0 24px 85px #143d501a}
+aside{overflow:hidden;background:radial-gradient(ellipse at 95% 86%,#247979,transparent 66%),#132f3b;position:relative;color:#fff;min-height:550px;padding:46px;isolation:isolate}
+.brand{display:flex;gap:10px;align-items:center;font-size:22px;font-weight:650}
+.brand svg{width:38px}.brand span{font-size:18px;color:#c0dadb;letter-spacing:-.4px}
+h1,h2,p{margin:0}h1{font-size:34px;line-height:1.4;margin:64px 0 16px;letter-spacing:1px}aside p{color:#bbd6db}
+#art{position:absolute;bottom:0;left:0;width:100%;z-index:-1}
+section{padding:54px 13%;display:flex;flex-direction:column;justify-content:center}
+small{color:#547575;font-size:12px;letter-spacing:1px}h2{font-size:28px;margin:7px 0}section p{font-size:14px;color:#71808c}
+label{display:block;margin:22px 0 7px;font-size:14px;font-weight:600}
+input,button{font:inherit;border-radius:10px;height:48px}input{background:#fafcfd;padding:0 14px;width:100%;border:1px solid #d4dfe5;color:#1b3640}
+input:focus{outline:3px solid #288a8023;border-color:#2e8c83}
+button{cursor:pointer;background:#174650;font-weight:600;color:#fff;border:0;width:100%;transition:.18s}
+button:hover{background:#20615d}button:disabled{opacity:.6}.pass{position:relative}.pass input{padding-right:58px}.pass button{position:absolute;right:3px;top:0;width:50px;background:none;color:#476b75;font-size:13px}
+#notice{min-height:35px;color:#b34534;font-size:13px;padding-top:5px}footer{text-align:center;color:#87949e;font-size:12px;margin-top:22px}
+@media(max-width:720px){body{padding:14px}main{display:block;max-width:440px}aside{min-height:0;padding:25px}h1,aside p{display:none}section{padding:34px 26px}#art{width:55%;left:55%;bottom:-34px}}
+</style></head><body>
+<main><aside><div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#e2f4ed"/><path d="M8 23 16 9h5L13 23zM16 27l8-14 4 7-4 7z" fill="#16434b"/><path d="m8 23 4 4h4l-3-4z" fill="#d4a650"/></svg>衡鉴 <span>RelayLab</span></div>
+<h1>AI 渠道测评工作台</h1><p>核对模型表现、上游线索与使用成本</p>
+<svg id="art" viewBox="0 0 460 270" aria-hidden="true"><circle cx="321" cy="99" r="59" fill="#d5efe4" opacity=".15"/><circle cx="321" cy="99" r="76" fill="none" stroke="#d5efe4" opacity=".3"/></svg></aside>
+<section><small>ADMIN CONSOLE</small><h2>管理员登录</h2><p>登录后查看测评记录与模型基线。</p>
+<form id="form" method="post" action="login"><label for="user">账号</label><input id="user" autocomplete="username" required value="admin">
+<label for="pwd">密码</label><div class="pass"><input id="pwd" type="password" autocomplete="current-password" placeholder="请输入管理员密码" maxlength="256" required><button id="toggle" type="button">显示</button></div>
+<div id="notice" role="alert"></div><button id="submitBtn">登录工作台　→</button></form><footer>仅限授权管理员 · 登录有效期 8 小时</footer></section></main>
+<script>
+const $=id=>document.getElementById(id)
+for(let i=0;i<46;i++){
+ const line=document.createElementNS('http://www.w3.org/2000/svg','path')
+ line.setAttribute('d','M-5 '+(102+3*i)+' C130 '+(255-i)+' 242 '+(12+i*5)+' 470 '+(115+i*4))
+ line.setAttribute('fill','none');line.setAttribute('stroke',i%10?'#a0dcd2':'#f5db91');line.setAttribute('opacity',.24+i/115);$('art').append(line)
+}
+$('toggle').onclick=()=>{const p=$('pwd');p.type=p.type==='password'?'text':'password';$('toggle').textContent=p.type==='text'?'隐藏':'显示'}
+$('form').onsubmit=async e=>{
+ e.preventDefault();$('submitBtn').disabled=true;$('notice').textContent=''
+ try{
+ const r=await fetch('login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('user').value.trim(),password:$('pwd').value})})
+ if(r.ok){location.reload();return}
+ $('notice').textContent=r.status===429?'尝试次数较多，请一分钟后再试。':'账号或密码不正确，请重新输入。'
+ }catch{$('notice').textContent='连接失败，请稍后重试。'}
+ finally{$('pwd').value='';$('submitBtn').disabled=false}
+}
+</script></body></html>

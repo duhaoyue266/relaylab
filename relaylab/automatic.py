@@ -85,7 +85,7 @@ def references(db):
         if (b.get('live') and b.get('frozen') and not b.get('warning') and b['expiry']>time.time()
             and b['bank']==bank.DIGEST and b['version']==mixing.ALGORITHM and b.get('profile',{}).get('eligible')):
             choices.setdefault((b['protocol'],b['a']),('dual',b))
-    for k,b in enrollment.build(db).items():choices.setdefault(k,('dual',b))
+    for k,b in enrollment.build(db).items():choices.setdefault(k,('repeat' if 'stable' in b else 'dual',b))
     for b in runs:
         if b['action']=='capture' and b['live'] and reference.eligibility(b,runs)=='可筛查':
             choices.setdefault((b['protocol'],b['model']),('single',b))
@@ -95,6 +95,15 @@ def register(app,db):
     tickets={}
     @app.get('/community')
     async def inventory():return community.BANK['refs']
+    @app.get('/standards')
+    async def inventory_standards():
+        indexed=enrollment.build(db)
+        direct=sum(1 for raw, in db.execute("select data from reports where json_extract(data,'$.check')='enroll'")
+                   if (b:=json.loads(raw))['state']=='已完成' and b['mode']=='真实调用' and b.get('bankDigest')==bank.DIGEST
+                   and time.time()-b['epoch']<72*3600 and enrollment.snapshot(b))
+        return dict(direct=direct,pairs=sum('profile' in b for b in indexed.values()),repeats=sum('stable' in b for b in indexed.values()),
+            numeric=[dict(model=v['model'],samples=v['iterations'],date=v['timestamp'][:10]) for v in engine.standards.AIG.values()],
+            tokens=[dict(model=k[1],protocol=k[0],**v) for k,v in engine.standards.TOKEN_BANK.items()])
     @app.post('/catalogue')
     async def fetch(req:Request):
         x=await req.json()
@@ -138,6 +147,9 @@ def register(app,db):
 
 async def inspect_batch(d,base,url,key,event,save,consume):
     kind=d['check']
+    if kind=='numeric':
+        d['proof']=engine.standards.compare_numbers(d)
+        return
     if kind=='none' or event.is_set():return
     live=d['mode']=='真实调用'
     if live:
@@ -149,7 +161,7 @@ async def inspect_batch(d,base,url,key,event,save,consume):
         await community.run(d,base,url,key,event,save,consume)
         if d['rows'][-1]['status'] in (401,403,429):d['probePaused']=True
         return
-    dual=kind=='dual'
+    dual=kind in ('dual','repeat')
     seeds=base['seeds'] if dual else [r['seed'] for r in base['rows']]
     q=dict(id=d['id'],httpConfirmed=d.get('httpConfirmed',False),mode=d['mode'],profile='fingerprint',single='relay',models=d['models'],
            protocol=d['protocol'],limit=len(seeds),rows=[],seeds=seeds,bank=dual)
@@ -161,6 +173,14 @@ async def inspect_batch(d,base,url,key,event,save,consume):
         save(d)
     await pair.execute(q,{'target':url,'relaykey':key},event,sync,consume)
     if q['state']=='安全暂停':d['probePaused']=True
+    if kind=='repeat':
+        if time.time()>=base['expiry'] or q['state']!='已完成':return
+        answers=routing.answers(q)
+        usable=[i for i in base['stable'] if answers[i]]
+        same=sum(answers[i]==base['answers'][i] for i in usable)
+        d['proof']=dict(source=base['id'],parents=base['parents'],call='abstain',valid=len(usable),same=same,
+                        verdict=f'稳定题相符 {same}/{len(usable)}，未校准')
+        return
     if dual:
         if base.get('parents'):
             expected_ids=set(base['parents'])

@@ -9,7 +9,7 @@ def seeds(protocol):
     return [int(hashlib.sha256(f'{protocol}:{bank.DIGEST}:{i}'.encode()).hexdigest()[:12],16) for i in range(bank.SIZE)]
 
 def snapshot(d):
-    rows=[r for r in d['rows'] if r['kind']=='验真']
+    rows=[r for r in d['rows'] if r['kind']=='验真' and not r.get('task')]
     if len(rows)!=bank.SIZE or any(not r.get('valid') or not r.get('returned_hash') for r in rows):return
     ids={r['returned_hash'] for r in rows}
     if len(ids)!=1 or [r['seed'] for r in rows]!=seeds(d['protocol']):return
@@ -35,6 +35,12 @@ def build(db):
             ids=[r['id'] for r in runs]
             out[key]=dict(id='auto-'+mixing.digest(ids)[:16],b=other,seeds=seeds(proto),threshold=.15,
                           profile=prof,parents=ids,expiry=min(r['ts'] for r in runs)+72*3600)
+        if key not in out:
+            stable=[i for i,(x,y) in enumerate(zip(aa[0]['answers'],aa[1]['answers'])) if x==y]
+            if len(stable)>=30 and len({i%12 for i in stable})>=8:
+                ids=[x['id'] for x in aa[:2]]
+                out[key]=dict(id='repeat-'+mixing.digest(ids)[:16],parents=ids,stable=stable,
+                              answers=aa[0]['answers'],seeds=seeds(key[0]),expiry=aa[1]['ts']+72*3600)
     return out
 
 async def enroll(d,url,key,event,save,consume):

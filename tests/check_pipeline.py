@@ -15,13 +15,15 @@ class Pipeline(unittest.TestCase):
         async def check():
             for p in native.ROOT:
                 for mode in ('离线模拟','降智模拟','掺水模拟','断流模拟'):
-                    d=dict(id='isolation',mode=mode,models=['demo-model'],plan=list(planner.list_packages()[2]['tasks']),
+                    d=dict(id='isolation',date='offline',mode=mode,models=['demo-model'],plan=list(planner.list_packages()[2]['tasks']),
                            limit=6,protocol=p,check='dual',rows=[],state='运行中',version='oneclick-4')
                     engine.configure(d,'',[])
+                    engine.standards.plan(d,[])
                     await desk.run(d,'','',asyncio.Event(),automatic.demo_base())
                     g=grade.integrated(d,grade.score(d))
-                    self.assertEqual(len(d['rows']),78,(p,mode,d['state']))
+                    self.assertEqual(len(d['rows']),81,(p,mode,d['state']))
                     self.assertEqual(g['label'],'合格' if mode=='离线模拟' else '不合格',(p,mode,g))
+                    self.assertEqual(g['evidence']['meter']['delta'],[0,0,0])
                     self.assertEqual(g['evidence']['down'],mode=='降智模拟')
                     self.assertEqual(g['evidence']['call']=='mixed',mode=='掺水模拟')
         with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected outbound request')):

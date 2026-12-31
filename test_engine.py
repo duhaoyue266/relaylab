@@ -74,5 +74,5 @@ class Engine(unittest.TestCase):
                     db.execute('insert into reports values(?)',(json.dumps(d),))
             self.assertEqual(len(enrollment.build(db)),2)
             db.execute('delete from reports where rowid=1')
-            self.assertFalse(enrollment.build(db))
+            self.assertTrue(all('stable' in v for v in enrollment.build(db).values()))
 

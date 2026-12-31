@@ -10,7 +10,8 @@ def new_report(model,plan,url,mode,group,index,count,budget,prior):
         protocol=plan['protocol'],rows=[],limit=6,plan=list(pack['tasks']),check=plan['kind'],
         budget=budget,httpConfirmed=url.startswith('http://'),phase='等待前一型号')
     engine.configure(d,url,prior)
-    d['version']='oneclick-5'
+    engine.standards.plan(d,prior)
+    d['version']='oneclick-6'
     return d
 
 def prepare(selected,url,mode,prior):
@@ -41,7 +42,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                 for j,(alt,base) in enumerate(paths):
                     if event.is_set():d['state']='已停止';break
                     if j:
-                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin')})
+                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard')})
                         d['phase']='兼容性复测 · '+diagnosis.NAMES[d['protocol']]
                     before=len(d['rows'])
                     await run(d,url,key,event,base,stage='probe')

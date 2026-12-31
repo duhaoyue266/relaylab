@@ -93,3 +93,13 @@ Chat、Gemini GenerateContent、Claude Messages 和 OpenAI Responses 已接入�
 - 已暂停、中止、服务中断或无有效交付样本的综合测评显示“测评未完成”，分数为空，未执行不计失败。历史报告读取时按相同展示规则解释，不改写原始记录。完整运行且样例回答错误仍按实际规则扣分。
 - 反向代理部署由 RELAYLAB_ORIGIN 指定完整外部来源，RELAYLAB_PREFIX 指定无尾斜杠的子路径，代理须剥离前缀、覆盖后端 Host 并自行执行访问控制。默认仍仅在本机使用。
 - 离线回归可运行 python -m unittest test_delivery test_engine test_policy test_auto test_grade test_routing test_lab test_desk test_audit -v。历史数据需自行指定 RELAYLAB_HISTORY_SOURCE。
+
+## 第二阶段 · 参考库与计量核验
+
+- 首页操作保持不变。普通测评增加三档固定输入，检查输入量是否随长度变化、与参考是否有固定或非固定偏移。内置 relaycheck 5 款型号、8 个型号与协议组合的 24 个参考计数，按原题摘要匹配。相同型号和协议在 14 天内两轮成功原厂采集，三个计数与返回版本均一致时优先使用本站记录。复采冲突暂停引用。计量偏差需要结合模板、工具、版本和实际流水复核，不直接判多扣款。
+- 两次同版本 60 题原厂复采即可选出稳定题。保留至少 30 道、覆盖 8 个题组时支持单型号重放。具备两款不同型号完整对照时优先双参考。自动指纹参考仅使用 72 小时内的完整样本。只在明确选择原厂标准入口时直采，不会把中转 Key 转给原厂。
+- 新增 [腾讯 AI-Infra-Guard](https://github.com/Tencent/AI-Infra-Guard/tree/main/services/api_checker) 的 42 条社区数字分布记录，见 refs/aig。兼容 Chat 且未匹配更高优先参考时追加 24 次短答。至少 20 个有效值且至少 3 种不同结果，才比较 Hellinger 距离与同分布模拟分位数。该阈值仅用于筛查，样本不足、均匀性、缓存、推理配置差异和未收录的型号都可能影响判断。与 LogitPing 的 18 条记录有重合，不能相加为独立原厂型号数。资料来源和实际原厂采集分别列出。
+- 自动匹配的普通测评含 21 次功能、能力与计量步骤，社区整数探针再加 1 次，数字分布加 24 次，单参考可加 20 或 60 次，双参考及直采加 60 次。视协议还可能有 6 次辅助交叉检查及有限的接口复测。以发起前显示的上限为准。
+- 来源报告分为接入入口、供应方响应标记、网关线索、实际响应结构和版本变化。互相矛盾的来源线索标记待复核。代理可以改写字段。OAuth、账号池规模和具体转发层级不通过这些信号认证。
+- 服务器使用 HTTPS 管理员表单。设置 RELAYLAB_ORIGIN、RELAYLAB_PREFIX、RELAYLAB_ADMIN_FILE。凭据文件由 relaylab.access.make_record 从安全输入生成，置于仓库外并限制读取权限。配置外部来源但未配置凭据文件时启动失败。管理员会话只存内存，8 小时过期，重启自动注销。Nginx 应剥离前缀、覆盖 Host 且仅代理到回环地址。同源其他站点必须同样可信。禁止将本机未启用认证的端口直接暴露到公网。
+- 离线验收 python -m unittest test_provenance test_delivery test_engine test_policy test_auto test_grade test_routing test_lab test_desk test_audit -v。额外流程测试 python tests/check_pipeline.py。
