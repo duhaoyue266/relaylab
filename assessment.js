@@ -44,7 +44,7 @@ function autoShelf(){
 }
 
 function receiptFacts(d){
- const s=d.streamStats,t=d.retest,f={},a=d.attemptStats
+ const s=d.streamStats,t=d.retest,f=businessFacts(d),a=d.attemptStats
  if(d.acceptance&&!d.captureOnly){
    f['验收要求']=d.acceptance.title+(d.missingModel?' · 必测型号未列出 '+d.missingModel:'')
    for(const x of d.requirements||[])f[x.name+' · '+x.scope]=x.scope==='不适用'?'已跳过':x.result

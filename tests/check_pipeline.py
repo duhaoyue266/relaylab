@@ -81,6 +81,30 @@ class Pipeline(unittest.TestCase):
         with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected network')):
             asyncio.run(check())
 
+    def test_private_transport(self):
+        from relaylab import privatebank as pb
+        async def run():
+            case=dict(prompt='confidential test question',rule='exact',expected='answer-927')
+            ident,raw=pb.validate(dict(name='example',cases=[case]))
+            desk.db.execute('insert or ignore into private_banks values(?,?)',(ident,raw))
+            client=httpx.AsyncClient
+            for p in native.ROOT:
+                d=dict(id='bank-'+p,models=['demo'],protocol=p,mode='真实调用',state='运行中',rows=[],business=dict(id=ident,count=1),
+                       plan=[dict(task_type='business',index=0,title='业务题 1',steps=1)],version='bank-test',limit=1,rules=dict(family='GPT',output=1024))
+                seen=[]
+                def reply(req):
+                    seen.append(req.content)
+                    return desk.mock(p,case['expected'],False,False,None,False)
+                with patch.object(httpx,'AsyncClient',side_effect=lambda **kw:client(transport=httpx.MockTransport(reply),**kw)),patch('desk.check_destination'):
+                    await desk.run(d,'https://example.test','fake',asyncio.Event())
+                self.assertEqual(pb.summary(d)['score'],100,p)
+                self.assertIn(case['prompt'].encode(),seen[0])
+                self.assertNotIn(case['expected'].encode(),seen[0])
+                self.assertNotIn(case['prompt'],json.dumps(d))
+                self.assertNotIn(case['expected'],json.dumps(d))
+                desk.db.execute('delete from reports where id=?',(d['id'],))
+        asyncio.run(run())
+
     def test_google_capture(self):
         from relaylab import queueing,calibration,selection,enrollment,standards,transfer
         import sqlite3

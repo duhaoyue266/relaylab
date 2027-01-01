@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -71,7 +71,7 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
@@ -82,8 +82,12 @@ async def reports():
             if d['id'] in series:d['series']=series[d['id']]
         if d['version']=='pair-1':d['pairStats']=pair.stats(d)
         rows=[r for r in d['rows'] if r['kind']=='生成']
-        d['grade']=grade.score(d)
-        if d.get('check'):d['grade']=grade.integrated(d,d['grade'])
+        scoring=d
+        if d.get('business'):
+            d['businessResult']=privatebank.summary(d)
+            scoring=dict(d,rows=[r for r in d['rows'] if r.get('task')!='business'])
+        d['grade']=grade.score(scoring)
+        if d.get('check'):d['grade']=grade.integrated(scoring,d['grade'])
         if d.get('acceptance') and not d.get('captureOnly'):
             d['requirements']=acceptance.summary(d)
             d['tokenAudit']=ledger.audit_usage(d)
@@ -93,6 +97,8 @@ async def reports():
     delivery.annotate(out)
     performance.compare(out)
     return out
+
+privatebank.register(app,db,active,reports)
 
 @app.post('/stop')
 async def stop():
@@ -247,6 +253,11 @@ async def run(d,url,key,event,base=None,stage=None):
                         d['phase']='深度能力 · '+t['title']
                         req,expected,digest=depth.build(d,t['index'])
                         body=req['body']
+                    if kind=='business':
+                        d['phase']='私有题库 · '+t['title']
+                        business=privatebank.load(db,d['business']['id'])['cases'][t['index']]
+                        req=privatebank.request(d,business)
+                        body=req['body']
                     for idx in range(t['steps']):
                         if d['rows'] and live:
                             try:await asyncio.wait_for(event.wait(),3)
@@ -257,6 +268,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
                         r.update(task=kind,index=t.get('index'),protocol=p,attempt=len(d['rows'])+1)
+                        if kind=='business':r.update(kind='专项',rule=business['rule'])
                         chain=kind=='depth' and t['index']==17 and idx<2
                         if kind=='depth':
                             r.update(kind='专项',question_hash=digest,seed=d['depth']['seed'],step=idx)
@@ -305,6 +317,8 @@ async def run(d,url,key,event,base=None,stage=None):
                                     r.setdefault('diagnosis','响应解析失败')
                                 if r['status']==200 and r.get('diagnosis'):
                                     r['result']='接口错误'
+                                elif r['status']==200 and kind=='business':
+                                    r['result']=privatebank.check(d,r,business,out)
                                 elif r['status']==200 and kind=='depth':
                                     if chain:
                                         r['result']=workflow.advance(d,r,obj,body,idx)
@@ -367,6 +381,7 @@ async def start(req:Request):
             else:
                 try:group,jobs,routes=performance.prepare(x,url,selected,prior,resolve_catalogue,profile,cfg)
                 except (ValueError,TypeError,AttributeError,KeyError,ArithmeticError):raise HTTPException(400,'请核对 HTTPS 渠道、独立密钥、监控授权和报价。横评只能选择一个共同型号。')
+            if 'captureRounds' not in x:privatebank.attach(db,x,jobs,routes)
             for d,_ in reversed(jobs):save(d)
             event=active[group]=asyncio.Event()
             if 'captureRounds' in x:

@@ -20,7 +20,7 @@ async function servicePayload(data){
  const ladder=$('ladder').checked,hours=Number($('hours').value)
  const peers=[1,2].filter(i=>$('peerUrl'+i).value.trim()||$('peerKey'+i).value)
  data.quote=priceOf(0)
- if(!ladder&&!hours&&!peers.length)return true
+ if(!data.bank&&!ladder&&!hours&&!peers.length)return true
  if(peers.length&&chosen.length!==1)throw Error('横评时请只选择一个共同型号')
  const destinations=[$('url').value.trim(),...peers.map(i=>$('peerUrl'+i).value.trim())]
  const keys=[data.key,...peers.map(i=>$('peerKey'+i).value.trim())]
@@ -40,9 +40,12 @@ async function servicePayload(data){
  }
  if(lookupVersion!==version||!$('begin')||peers.some((i,j)=>$('peerUrl'+i).value.trim()!==destinations[j+1]||$('peerKey'+i).value.trim()!==keys[j+1]))throw Error('配置已变化，请重新开始')
  const n=destinations.length*data.models.length
- const extra=(ladder?8:0)*n,bg=hours?(hours+1)*3*n:0
+ if(data.bank!==$('businessBank').value)throw Error('题库已变更，请重新开始')
+ const questions=businessCount()*n
+ const extra=(ladder?8:0)*n+questions,bg=hours?(hours+1)*3*n:0
+ data.sendQuestions=!!data.bank
  data.performance={ladder,hours,authorized:true}
- return confirm('确认已获这些渠道的测试授权？\n'+destinations.map(u=>new URL(u).host).join('、')+'\n前台最多 '+(base+extra)+' 次请求'+(ladder?'，峰值并发 4':'')+'。后台 '+hours+' 小时最多 '+bg+' 次。合计最多 '+(base+extra+bg)+' 次，按渠道实扣收费。')
+ return confirm((questions?'将发送所选题库的题面至下列渠道，共 '+questions+' 次，预期答案留在测评服务。请确认题面已脱敏。\n':'')+'确认已获这些渠道的测试授权？\n'+destinations.map(u=>new URL(u).host).join('、')+'\n前台最多 '+(base+extra)+' 次请求'+(ladder?'，峰值并发 4':'')+'。后台 '+hours+' 小时最多 '+bg+' 次。合计最多 '+(base+extra+bg)+' 次，按渠道实扣收费。')
 }
 function perfFacts(d){
  const f={},p=d.performance,c=d.perf,w=d.series

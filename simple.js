@@ -36,7 +36,7 @@ function dashboard(d){
  view='simple';markNav(0);current=d||list.find(x=>x.check&&['运行中','排队中'].includes(x.state))||simpleRows().find(x=>x.mode==='真实调用')||null
  retryModel=null;chosen=[];clearTimeout(lookupTimer);lookupVersion++;catalogueTicket='';choices=[]
  page.innerHTML=`<div class="welcome"><div><h1>模型质量测评</h1><p>核验模型表现、混合路由与 Token 计费</p><div class="brands"><span>✳ Claude</span><span>◉ GPT</span><span>✦ Gemini</span><span>◈ DeepSeek</span><span>◇ Qwen</span></div></div>
- <section class="last"><div class="flex"><b>最近测评</b><button class="plain end" onclick="historyPage()">全部记录 ›</button></div><div id="recentList"></div></section></div>
+ <section class="last"><div class="flex"><b>最近测评</b><button class="plain" onclick="rankingPage()">渠道榜 ›</button><button class="plain end" onclick="historyPage()">全部记录 ›</button></div><div id="recentList"></div></section></div>
  <div class="work"><section id="summary" class="report"></section><section class="setup"><div class="flex"><h2>测评配置</h2><button class="plain end" onclick="captureGoogle()">原厂采集</button><button class="plain" onclick="demo()">体验示例 ›</button></div>
  <form id="channelForm" autocomplete="off">
  <label>${icon('box',16)} 渠道地址<input id="url" type="url" placeholder="https://api.example.com" spellcheck="false" required></label>
@@ -46,6 +46,9 @@ function dashboard(d){
  <div class="flex"><label for="modelsInput">${icon('chart',16)} 测评模型</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">刷新列表</button></div>
  <select id="modelsInput" disabled><option value="">填写地址和密钥后解锁</option></select>
  <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div><div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
+ <details style="margin:12px 0"><summary>私有题库 · 可选</summary>
+ <label>业务测试<select id="businessBank" onchange="updateCost()"><option value="">不追加业务题</option></select></label>
+ <button type="button" class="plain" onclick="bankEditor()">管理题库</button></details>
  ${serviceOptions()}
  <details style="margin:12px 0"><summary>验收要求与预算 · 可选</summary>
  <label>验收要求<select id="contract"><option value="auto">自动适配目录</option><option value="text">纯文本 · 跳过媒体和工具</option><option value="tool">工具业务 · 必须闭环及嵌套 JSON</option><option value="vision">视觉业务 · 必须识别图片</option></select></label>
@@ -58,6 +61,7 @@ function dashboard(d){
  <label>每百万输出最高价<input inputmode="decimal" id="capOut"></label></div>
  <small>每次按请求体 UTF-8 字节数加 128 预留输入，含媒体编码；按最大输出预留费用。请填含倍率最高价。未计额外服务费，非供应商扣费硬上限。</small></details>
  <button class="primary" id="begin" disabled>←　开始测评</button></form></section></div>`
+ refreshBanks()
  $('cashLimit').oninput=()=>{$('rates').hidden=!$('cashLimit').value.trim()}
  $('url').oninput=()=>{ $('httpOkay').checked=false;if(catalogueTicket||$('key').value)$('key').value='';scheduleLookup() }
  $('httpOkay').onchange=()=>scheduleLookup(0)
@@ -114,7 +118,7 @@ function updateCost(){
     selector.disabled=chosen.length>=4||!choices.length
  }
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
- const amount=picked.reduce((s,x)=>s+x.limit,0)
+ const amount=picked.reduce((s,x)=>s+x.limit+businessCount(),0)
  const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和深度题等专项，共约 10 万额外输入 Token，媒体另计，按模型分别出分。默认整组 90 分钟、200 万输入预留，可在下方调整。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
  $('estimate').textContent=msg+(amount&&$('ladder')?.checked?' 每型号并发另加最多 8 次。':'')+(amount&&Number($('hours')?.value)?' 另有持续观察，启动前确认总量。':'')+([1,2].some(i=>$('peerUrl'+i)?.value)?' 其他渠道另计。':'')
  $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
@@ -132,7 +136,7 @@ async function runForm(mode){
    if(data.requiredModel&&choices.some(m=>m.id===data.requiredModel)&&!chosen.includes(data.requiredModel))throw Error('请先选中目录中的必测型号')
    data.limits={inputs:Number($('inputLimit').value),minutes:Number($('timeLimit').value),amount:$('cashLimit').value.trim(),input:$('capIn').value.trim(),output:$('capOut').value.trim(),currency:$('capCurrency').value}
  }
- if(live&&!await servicePayload(data))return
+ if(live){data.bank=$('businessBank').value;if(!await servicePayload(data))return}
  const x=await api('start',data)
  if(live&&$('key')){for(const i of [1,2])$('peerKey'+i).value='';$('key').value='';$('httpOkay').checked=false;scheduleLookup()}
  modal.close();view='simple';await refresh(x.id)
@@ -184,7 +188,7 @@ function paint(){
  const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
  const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
  const tabs=d.captureOnly&&group.length?'<p class="hint">原厂采集 · '+group.filter(x=>x.grade.label==='已入库').length+' / '+group.length+' 轮已入库 · <button class="plain" onclick="captureGoogle()">查看基线库</button></p>':group.length>1?'<p class="hint">本组 '+group.length+(d.perf?.paired?' 个渠道 · 合格 ':' 个模型 · 合格 ')+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.perf?.paired?x.perf.label:x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
- $('summary').innerHTML=head+tabs+perfPanel(d)+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ $('summary').innerHTML=head+tabs+businessPanel(d)+perfPanel(d)+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
@@ -227,7 +231,7 @@ function demo(){
  pop('体验示例',`<p class="hint">离线模拟不使用你的密钥，不消耗渠道额度。</p><div class="toolbox"><button onclick="runForm('离线模拟')">正常交付 · 体验合格报告</button><button onclick="runForm('断流模拟')">流式中断 · 查看扣分原因</button><button onclick="runForm('掺水模拟')">混合路由 · 后段切换模型</button><button onclick="runForm('降智模拟')">能力下降 · 对照进阶题</button></div><p id="sendError"></p>`)
 }
 function toolbox(){
- const tools=[['shield','Gemini 原厂采集','采集原厂指纹与计量参考','captureGoogle()'],['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
+ const tools=[['chart','渠道排行榜','近 30 天真实测评','rankingPage()'],['box','私有题库','导入和管理业务断言','bankEditor()'],['shield','Gemini 原厂采集','采集原厂指纹与计量参考','captureGoogle()'],['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
  pop('专业工具','<div class="toolbox">'+tools.map(([i,a,b,c])=>`<button onclick="modal.close();markNav(2);${c}"><span class="tile">${icon(i)}</span><div>${a}<small>${b}</small></div><span class="end">›</span></button>`).join('')+'</div>')
 }
 async function refresh(id){
