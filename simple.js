@@ -43,9 +43,13 @@ function dashboard(d){
  <label>${icon('shield',16)} API Key<div class="keyline"><input id="key" type="password" required autocomplete="off" placeholder="请输入渠道访问令牌"><button type="button" aria-label="显示或隐藏密钥" class="plain" onclick="$('key').type=$('key').type==='password'?'text':'password'">${icon('eye')}</button></div></label>
  <small class="note">仅向填写的地址读取目录。测评服务转发密钥，不保存。</small>
  <div id="httpWarning" hidden class="price"><b>HTTP 不加密</b><p>密钥、请求和结果可能被他人读取或修改。建议改用 HTTPS，或使用临时限额密钥。</p><label><input type="checkbox" id="httpOkay"> 我同意向 <strong id="httpOrigin"></strong> 明文发送本次密钥和请求</label></div>
- <div class="flex"><label for="modelsInput">${icon('chart',16)} 测评模型</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">刷新列表</button></div>
- <select id="modelsInput" disabled><option value="">填写地址和密钥后解锁</option></select>
- <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div><div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
+ <div class="flex"><label for="modelToggle">${icon('chart',16)} 测评模型系列</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">重新查询</button></div>
+ <select id="modelsInput" style="display:none" disabled><option value="">填写地址和密钥后解锁</option></select>
+ <div class="familyPicker"><button type="button" id="modelToggle" aria-controls="modelPanel" aria-expanded="false" class="sourceToggle"><span id="modelLabel"></span><span>⌄</span></button><div id="modelPanel" hidden></div></div>
+ <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div>
+ <label>${icon('shield',16)} 期望渠道</label><div id="sourceFields"></div>
+ <small class="note">按所选来源核对上游线索，不会更改请求地址或增加费用。</small>
+ <div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
  <details style="margin:12px 0"><summary>私有题库 · 可选</summary>
  <label>业务测试<select id="businessBank" onchange="updateCost()"><option value="">不追加业务题</option></select></label>
  <button type="button" class="plain" onclick="bankEditor()">管理题库</button></details>
@@ -61,6 +65,7 @@ function dashboard(d){
  <label>每百万输出最高价<input inputmode="decimal" id="capOut"></label></div>
  <small>每次按请求体 UTF-8 字节数加 128 预留输入，含媒体编码；按最大输出预留费用。请填含倍率最高价。未计额外服务费，非供应商扣费硬上限。</small></details>
  <button class="primary" id="begin" disabled>←　开始测评</button></form></section></div>`
+ setupPickers()
  refreshBanks()
  $('cashLimit').oninput=()=>{$('rates').hidden=!$('cashLimit').value.trim()}
  $('url').oninput=()=>{ $('httpOkay').checked=false;if(catalogueTicket||$('key').value)$('key').value='';scheduleLookup() }
@@ -80,7 +85,7 @@ function buttonState(){
  if($('begin'))$('begin').disabled=submitting||!catalogueTicket||!chosen.length||list.some(x=>['运行中','排队中'].includes(x.state))
 }
 function scheduleLookup(delay=750){
- chosen=[];const id=++lookupVersion
+ chosen=[];sourceSelections={};const id=++lookupVersion
  clearTimeout(lookupTimer);catalogueTicket='';choices=[]
  const url=$('url').value.trim(),key=$('key').value.trim(),select=$('modelsInput')
  select.disabled=true;select.innerHTML='<option value="">填写地址和密钥后解锁</option>'
@@ -91,16 +96,21 @@ function scheduleLookup(delay=750){
  if(!url||!key)return
  if(plain&&!$('httpOkay').checked){select.innerHTML='<option value="">确认 HTTP 风险后读取列表</option>';return}
  if(!/^https?:\/\//.test(url)){$('errbox').textContent='请输入 HTTP 或 HTTPS 渠道地址';return}
- select.innerHTML='<option value="">正在读取模型列表…</option>'
+ select.innerHTML='<option value="">正在读取模型列表…</option>';modelPicker()
  lookupTimer=setTimeout(async()=>{
  try{
  const q=await api('catalogue',{url,key,httpConfirmed:plain?url.replace(/\/+$/,''):null})
  if(id!==lookupVersion||!select.isConnected)return
- choices=q.models;catalogueTicket=q.ticket
+ choices=q.models;sourceOptions=q.sources;catalogueTicket=q.ticket
  select.innerHTML='<option value="">请选择模型（'+choices.length+'）</option>'
  for(const m of choices)select.add(new Option(m.id,m.id))
  if(retryModel){
-   if(choices.some(x=>x.id===retryModel))chosen=[retryModel]
+   if(choices.some(x=>x.id===retryModel)){
+     chosen=[retryModel]
+     const m=choices.find(x=>x.id===retryModel)
+     if(m.sources.includes(restoreSource))sourceSelections[m.family]=restoreSource
+     restoreSource=null
+   }
    else {$('requiredModel').value=retryModel;$('errbox').textContent='复测型号不在目录，将记录缺失；请另选可测型号。'}
    retryModel=null
  }
@@ -118,6 +128,7 @@ function updateCost(){
     selector.disabled=chosen.length>=4||!choices.length
  }
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
+ modelPicker()
  const amount=picked.reduce((s,x)=>s+x.limit+businessCount(),0)
  const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和深度题等专项，共约 10 万额外输入 Token，媒体另计，按模型分别出分。默认整组 90 分钟、200 万输入预留，可在下方调整。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
  $('estimate').textContent=msg+(amount&&$('ladder')?.checked?' 每型号并发另加最多 8 次。':'')+(amount&&Number($('hours')?.value)?' 另有持续观察，启动前确认总量。':'')+([1,2].some(i=>$('peerUrl'+i)?.value)?' 其他渠道另计。':'')
@@ -131,6 +142,7 @@ async function runForm(mode){
  const data={mode,auto:true,confirm:true,models:live?chosen:'demo-model',key:live?$('key').value:'',ticket:live?catalogueTicket:''}
  try{
  if(live){
+   data.expectedChannels=chosenSources()
    data.profile=$('contract').value
    data.requiredModel=$('requiredModel').value.trim()
    if(data.requiredModel&&choices.some(m=>m.id===data.requiredModel)&&!chosen.includes(data.requiredModel))throw Error('请先选中目录中的必测型号')
@@ -188,7 +200,7 @@ function paint(){
  const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
  const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
  const tabs=d.captureOnly&&group.length?'<p class="hint">原厂采集 · '+group.filter(x=>x.grade.label==='已入库').length+' / '+group.length+' 轮已入库 · <button class="plain" onclick="captureGoogle()">查看基线库</button></p>':group.length>1?'<p class="hint">本组 '+group.length+(d.perf?.paired?' 个渠道 · 合格 ':' 个模型 · 合格 ')+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.perf?.paired?x.perf.label:x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
- $('summary').innerHTML=head+tabs+businessPanel(d)+perfPanel(d)+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ $('summary').innerHTML=head+tabs+channelVerdict(d)+businessPanel(d)+perfPanel(d)+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
@@ -201,6 +213,7 @@ function retryOne(){
  const url=$('url').value
  dashboard(current)
  retryModel=model
+ restoreSource=current.expectedChannel
  $('contract').value=current.acceptance?.profile||'auto'
  const cfg=current.reservation?.config
  if(cfg){

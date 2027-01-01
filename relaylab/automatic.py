@@ -3,7 +3,7 @@ import asyncio, hashlib, json, re, secrets, time
 from urllib.parse import urlsplit,quote
 import httpx
 from fastapi import Request, HTTPException
-from . import acceptance,calibration,selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
+from . import expectations,acceptance,calibration,selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
 
 def target(value,confirmed=None):
     value=value.strip().rstrip('/')
@@ -152,7 +152,7 @@ def register(app,db):
         ticket=secrets.token_urlsafe(24)
         while len(tickets)>=32:tickets.pop(next(iter(tickets)))
         tickets[ticket]=(time.monotonic(),root,hashlib.sha256(key.encode()).digest(),options)
-        return dict(google=root==calibration.GOOGLE,ticket=ticket,models=[dict(id=k,limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal'],alternatives=len(v['plans'])-1) for k,v in options.items()])
+        return dict(sources=expectations.OPTIONS,google=root==calibration.GOOGLE,ticket=ticket,models=[dict(id=k,family=expectations.family(k),sources=expectations.options(k),limit=v['limit'],kind=v['kind'],tokens=v['tokens'],normal=v['normal'],alternatives=len(v['plans'])-1) for k,v in options.items()])
     def resolve(x):
         try:
             stamp,url,key,models=tickets.pop(x['ticket'])

@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import validation,publishing,privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import expectations,validation,publishing,privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -82,12 +82,13 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'publishing.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'validation.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'publishing.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'validation.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'expectations.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
     series={w['report']:performance.series_summary(w) for raw, in db.execute("select data from watches where json_extract(data,'$.series')=1") for w in [json.loads(raw)]}
     for d in out:
+        if d.get('expectedChannel'):d['channelVerdict']=expectations.compare(d)
         if d.get('perf'):
             d['performance']=performance.summarize(d)
             if d['id'] in series:d['series']=series[d['id']]
@@ -160,6 +161,7 @@ async def consume(resp,p,r,start):
         for ev in protocols.common.parse_sse_stream(lines):
             if ev['data'].strip()!='[DONE]':
                 obj=json.loads(ev['data'])
+                expectations.observe(r,obj)
                 for part in (obj,obj.get('message') or {},obj.get('response') or {}):
                     r['usage'].update(usage(part.get('usage') or part.get('usageMetadata')))
     else:
@@ -168,6 +170,7 @@ async def consume(resp,p,r,start):
         r['usage']=usage(obj.get('usage') or obj.get('usageMetadata'))
     if obj.get('error') or parsed.get('error'):
         r['diagnosis']=diagnosis.category(resp.status_code,str(obj.get('error') or parsed.get('error'))[:4096])
+    expectations.observe(r,obj)
     engine.standards.observe(r,obj,resp.headers)
     r['stream']=stream
     return parsed,obj
@@ -394,7 +397,9 @@ async def submit(x):
             else:
                 try:group,jobs,routes=performance.prepare(x,url,selected,prior,resolve_catalogue,profile,cfg)
                 except (ValueError,TypeError,AttributeError,KeyError,ArithmeticError):raise HTTPException(400,'请核对 HTTPS 渠道、独立密钥、监控授权和报价。横评只能选择一个共同型号。')
-            if 'captureRounds' not in x:privatebank.attach(db,x,jobs,routes)
+            if 'captureRounds' not in x:
+                expectations.apply(jobs,x.get('expectedChannels',{}))
+                privatebank.attach(db,x,jobs,routes)
             for d,_ in reversed(jobs):save(d)
             event=active[group]=asyncio.Event()
             if 'captureRounds' in x:

@@ -66,6 +66,9 @@ def probe_task(i,seed):
 
 def direct(root):
     host=urlsplit(root).hostname
+    if root=='https://aiplatform.googleapis.com':return 'Google Cloud'
+    if root=='https://api.deepseek.com':return 'DeepSeek API'
+    if root in ('https://dashscope.aliyuncs.com','https://dashscope-intl.aliyuncs.com'):return '阿里云百炼'
     if root=='https://'+str(host) and host in PROVIDERS:return PROVIDERS[host]
     if not root.startswith('https://') or not host:return None
     for suffix,label in [('.openai.azure.com','Azure OpenAI'),('.aiplatform.googleapis.com','Google Cloud'),('-aiplatform.googleapis.com','Google Cloud')]:

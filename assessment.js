@@ -52,6 +52,7 @@ function receiptFacts(d){
    const skips=Object.entries(d.acceptance.skip||{}).map(([k,v])=>k+' · '+v)
    if(skips.length)f['跳过的专项']=skips.join('，')
  }
+ if(d.channelVerdict){f['期望渠道']=d.channelVerdict.name;f['渠道核对']=d.channelVerdict.label+' · '+d.channelVerdict.detail}
  const u=d.tokenAudit,b=d.reservation
  if(u){
    f['用量审计']=u.valid+' / '+u.total+' 条正向 200 响应可核，缺失 '+u.missing+'，冲突或不可比 '+u.conflict+'，零输入 '+u.zero
