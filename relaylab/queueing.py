@@ -1,7 +1,7 @@
 """A serial group of independent model reports, sharing only a stop event."""
 import asyncio,secrets,time
 from datetime import datetime
-from . import diagnosis,engine,planner
+from . import acceptance,diagnosis,engine,planner
 
 def new_report(model,plan,url,mode,group,index,count,budget,prior):
     pack=next(a for a in planner.list_packages() if a['key']=='quick')
@@ -11,14 +11,17 @@ def new_report(model,plan,url,mode,group,index,count,budget,prior):
         budget=budget,calibrationPolicy=1,httpConfirmed=url.startswith('http://'),phase='等待前一型号')
     engine.configure(d,url,prior)
     engine.standards.plan(d,prior)
-    d['version']='oneclick-6'
+    d['version']='oneclick-7'
     return d
 
-def prepare(selected,url,mode,prior):
+def prepare(selected,url,mode,prior,profile='auto'):
     group=secrets.token_hex(8)
     jobs=[]
     for idx,(model,opt,paths) in enumerate(selected,1):
         reports=[(new_report(model,plan,url,mode,group,idx,len(selected),opt['limit'],prior),base) for plan,base in paths]
+        for report,_ in reports:
+            acceptance.configure(report,profile,opt.get('claims',{}))
+            if opt.get('missing'):report['missingModel']=opt['missing']
         d=reports[0][0]
         d['candidates']=[a['protocol'] for a,b in reports]
         jobs.append((d,reports))
@@ -55,10 +58,11 @@ async def process(group,jobs,url,key,event,active,save,run):
                 for j,(alt,base) in enumerate(paths):
                     if event.is_set():d['state']='已停止';break
                     if j:
-                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard')})
+                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard','acceptance')})
                         d['phase']='兼容性复测 · '+diagnosis.NAMES[d['protocol']]
                     before=len(d['rows'])
                     await run(d,url,key,event,base,stage='probe')
+                    if d['state']=='预算暂停':break
                     if len(d['rows'])==before:
                         d['state']='已停止' if event.is_set() else '执行异常'
                         break

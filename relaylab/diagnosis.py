@@ -48,6 +48,7 @@ async def error_info(resp,r):
                 r['errorCodes']=[v for v in ('new_api_error','invalid_request_error','invalid_argument','model_not_found','insufficient_quota','invalid_api_key','rate_limit_error','unsupported_parameter','resource_exhausted','unavailable') if v in text.lower()]
                 r['parameters']=[p for p in ('max_tokens','max_completion_tokens','temperature','top_p','topP','thinkingLevel','thinking_level','reasoning.effort','reasoning_effort','tools','response_format','model') if p in text]
     except (ValueError,RecursionError):pass
+    r['unsupported']=any(x in text.lower() for x in ('unsupported_parameter','not supported','does not support','不支持'))
     if r.get('task')=='special':
         r['rangeError']=any(x in text.lower() for x in ('out of range','must be between','must be in','at least','less than','greater than','invalid value','invalid enum','expected one of','supported values','valid values','范围','取值'))
     r['diagnosis']=category(resp.status_code,text)
@@ -99,6 +100,6 @@ def annotate(d):
         return
     valid=any(r['kind']=='生成' and r['status']==200 and r['result'] in ('通过','内容不符','JSON 无效','字段不符','工具参数错误','工具选择错误') for r in rows)
     if d['state']!='已完成' or not valid or (d.get('suite') and not d.get('proof') and d.get('check') not in ('none','enroll') and not any(r['kind']=='验真' for r in rows)):
-        msg=d['diagnostics'] or [d['state'] if d['state']!='已完成' else '没有足够的有效响应']
+        msg=[d['reservation']['reason']] if d.get('reservation',{}).get('reason') else d['diagnostics'] or [d['state'] if d['state']!='已完成' else '没有足够的有效响应']
         d['grade']=dict(points=None,label='测评未完成',version='delivery-5',reasons=msg,
                         detail=f"已记录 {len(rows)} 次尝试，未执行 {d['unexecuted']} 个功能或能力步骤。未完成项不判失败。")

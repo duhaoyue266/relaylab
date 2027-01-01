@@ -61,12 +61,13 @@ function bill(){
  <section><div class="flex"><h2>合同价卡</h2><select id="bm" onchange="resetBill()">${[...new Set(gen(d).map(r=>r.model))].map(m=>'<option>'+esc(m)+'</option>').join('')}</select>
  <select id="side" onchange="resetBill()"><option value="relay">中转账单</option>${d.pairStats?'<option value="official">原厂账单</option>':''}</select><select id="currency"><option>USD</option><option>CNY</option></select><input id="version" placeholder="价卡版本，如 v1"></div>
  <div class="grid">${['非缓存输入 / 百万','缓存读取 / 百万','计费输出 / 百万','分组倍率','5 分钟写入 / 百万（可选）','1 小时写入 / 百万（可选）'].map((k,i)=>'<label>'+k+'<input id="price'+i+'" inputmode="decimal" value="'+(i==3?'1':'')+'"></label>').join('')}</div>
+ <details><summary>长输入阶梯价（可选）</summary><div class="grid"><label>输入超过此 Token 数<input id="tierAt" inputmode="numeric"></label><label>整次请求附加倍率<input id="tierFactor" inputmode="decimal"></label></div>按含缓存总输入判断，超过阈值才对整笔计价乘倍率。仅适用此类合同。</details>
  <div class="flex"><button onclick="template()">下载流水模板</button><input id="csv" type="file" accept=".csv" style="max-width:100%"><button class="primary end" onclick="calc(true)">复算并对账</button><button onclick="exportBill()">导出核对单</button></div>
- <p class="hint">不填价卡可直接查字段。CSV 每笔一行，保留批次与请求号，填入唯一流水代号、类型 charge / refund / pending、非负金额与同一币种。只上传脱敏副本。流水仅本机处理。综合测评上传后将保存价卡、逐笔金额和核对结果并更新评分。</p><small id="berr"></small></section><div id="audit"></div>`
+ <p class="hint">不填价卡可直接查字段。CSV 每笔一行，保留批次与请求号，填入唯一流水代号、类型 charge / refund / pending、非负金额与同一币种。只上传脱敏副本。流水上传到当前部署的测评服务处理。综合测评上传后将保存价卡、逐笔金额和核对结果并更新评分。</p><small id="berr"></small></section><div id="audit"></div>`
  page.querySelector('section').addEventListener('input',()=>{quote=null;$('audit').innerHTML='<p>参数已变更，请重新复算。</p>'})
  calc(false)
 }
-function resetBill(){$('csv').value='';for(let i=0;i<6;i++)$('price'+i).value='';$('version').value='';$('price3').value='1';calc(false)}
+function resetBill(){$('tierAt').value='';$('tierFactor').value='';$('csv').value='';for(let i=0;i<6;i++)$('price'+i).value='';$('version').value='';$('price3').value='1';calc(false)}
 function template(){
  const rows=billBatch.rows.filter(r=>['生成','验真','专项','首次试连','兼容复测'].includes(r.kind)).filter(r=>r.model===$('bm').value&&(r.side||'relay')===$('side').value)
  fileOut('ledger.csv','batch,seq,tx,type,amount,currency\r\n'+rows.map(r=>[billBatch.id,r.seq,'','charge','',$('currency').value].join(',')).join('\r\n'))
@@ -82,13 +83,13 @@ async function calc(price){
  try{
  const f=$('csv').files[0]
  if(f?.size>500000)throw Error('文件超过 500 KB')
- const card=price?{input:$('price0').value,cache:$('price1').value,output:$('price2').value,factor:$('price3').value,write5:$('price4').value,write60:$('price5').value,currency:$('currency').value,version:$('version').value}:null
+ const card=price?{tierAt:$('tierAt').value,tierFactor:$('tierFactor').value,input:$('price0').value,cache:$('price1').value,output:$('price2').value,factor:$('price3').value,write5:$('price4').value,write60:$('price5').value,currency:$('currency').value,version:$('version').value}:null
  const q=await api('ledger',{batch:billBatch.id,apply:!!(price&&f&&billBatch.check),model:$('bm').value,side:$('side').value,card,csv:price&&f?await f.text():''})
  if(g!==generation||view!='bill')return
  quote=q
  if(q.applied){$('berr').textContent='结果已计入综合分 · '+q.applied;await refresh(billBatch.id)}
  const n=q.rows.length
- $('audit').innerHTML=`<div class="grid">${box('字段提示',q.rows.filter(r=>r.notes.length).length,n+' 次生成尝试')+box('可估算金额',q.priced?q.expected:'—',q.priced+' 条可估算')+box('可比流水',q.matched+' / '+n,q.unmatched.length+' 条范围外编号')+box('实扣减估价',q.matched?q.delta:'—',card?.currency||'尚未填价卡')}</div><section><h2>逐笔核对</h2><p class="hint">按请求四舍五入至 8 位小数。输入含缓存读写。Claude 写入按时长分别计价，缺失时长或价格不估算。Gemini 输出含已报告思考量。空值不会补零，不同缓存费率缺缓存量时暂停估算。差额只汇总可比行，金额一致也不能证明分词正确。范围外编号 ${esc(q.unmatched.join(', ')||'无')}</p>${grid(['编号','输入','缓存读','写 5 分','写 1 时','输出','估价','净扣','差额','状态','提示'],q.rows.map(r=>'<tr onclick="detail('+r.seq+')">'+[r.seq,r.input,r.cache,r.write5,r.write60,r.output,r.fee,r.net,r.diff,r.state,r.notes.join(' · ')].map(cell).join('')+'</tr>'))}</section>`
+ $('audit').innerHTML=`<div class="grid">${box('字段提示',q.rows.filter(r=>r.notes.length).length,n+' 次生成尝试')+box('可估算金额',q.priced?q.expected:'—',q.priced+' 条可估算')+box('可比流水',q.matched+' / '+n,q.unmatched.length+' 条范围外编号')+box('实扣减估价',q.matched?q.delta:'—',card?.currency||'尚未填价卡')}</div><section><h2>逐笔核对</h2><p class="hint">按请求四舍五入至 8 位小数。输入含缓存读写。Claude 写入按时长分别计价，缺失时长或价格不估算。Gemini 输出含已报告思考量。空值不会补零，不同缓存费率缺缓存量时暂停估算。差额只汇总可比行，金额一致也不能证明分词正确。范围外编号 ${esc(q.unmatched.join(', ')||'无')}</p>${grid(['编号','档位','输入','缓存读','写 5 分','写 1 时','输出','估价','净扣','差额','状态','提示'],q.rows.map(r=>'<tr onclick="detail('+r.seq+')">'+[r.seq,r.tier,r.input,r.cache,r.write5,r.write60,r.output,r.fee,r.net,r.diff,r.state+(r.refunds?' · 退款 '+r.refunds+' 笔':''),r.notes.join(' · ')].map(cell).join('')+'</tr>'))}</section>`
  }catch(e){if($('berr'))$('berr').textContent=e.message}
 }
 function fingerprintReport(d){

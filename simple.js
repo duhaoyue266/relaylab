@@ -46,7 +46,18 @@ function dashboard(d){
  <div class="flex"><label for="modelsInput">${icon('chart',16)} 测评模型</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">刷新列表</button></div>
  <select id="modelsInput" disabled><option value="">填写地址和密钥后解锁</option></select>
  <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div><div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
+ <details style="margin:12px 0"><summary>验收要求与预算 · 可选</summary>
+ <label>验收要求<select id="contract"><option value="auto">自动适配目录</option><option value="text">纯文本 · 跳过媒体和工具</option><option value="tool">工具业务 · 必须闭环及嵌套 JSON</option><option value="vision">视觉业务 · 必须识别图片</option></select></label>
+ <label>必测型号（可选）<input id="requiredModel" maxlength="96" placeholder="目录缺失时记录，绝不调用目录外型号"></label>
+ <label>整组输入预留上限<input id="inputLimit" type="number" min="1" max="10000000" value="2000000" required></label>
+ <label>整组时间上限（分钟）<input id="timeLimit" type="number" min="1" max="360" value="90" required></label>
+ <label>整组估价上限<input inputmode="decimal" id="cashLimit" placeholder="留空不限制金额"></label>
+ <div id="rates" hidden><label>币种<select id="capCurrency"><option>USD</option><option>CNY</option></select></label>
+ <label>每百万输入最高价<input inputmode="decimal" id="capIn"></label>
+ <label>每百万输出最高价<input inputmode="decimal" id="capOut"></label></div>
+ <small>每次按请求体 UTF-8 字节数加 128 预留输入，含媒体编码；按最大输出预留费用。请填含倍率最高价。未计额外服务费，非供应商扣费硬上限。</small></details>
  <button class="primary" id="begin" disabled>←　开始测评</button></form></section></div>`
+ $('cashLimit').oninput=()=>{$('rates').hidden=!$('cashLimit').value.trim()}
  $('url').oninput=()=>{ $('httpOkay').checked=false;if(catalogueTicket||$('key').value)$('key').value='';scheduleLookup() }
  $('httpOkay').onchange=()=>scheduleLookup(0)
  $('key').oninput=()=>scheduleLookup(1000)
@@ -85,7 +96,7 @@ function scheduleLookup(delay=750){
  for(const m of choices)select.add(new Option(m.id,m.id))
  if(retryModel){
    if(choices.some(x=>x.id===retryModel))chosen=[retryModel]
-   else $('errbox').textContent='该型号不在当前目录，请另选。'
+   else {$('requiredModel').value=retryModel;$('errbox').textContent='复测型号不在目录，将记录缺失；请另选可测型号。'}
    retryModel=null
  }
  select.disabled=!choices.length;updateCost()
@@ -103,7 +114,7 @@ function updateCost(){
  }
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
  const amount=picked.reduce((s,x)=>s+x.limit,0)
- const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和长文等专项，额外约 6 万输入 Token 及媒体费用，按模型分别出分。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
+ const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和长文等专项，额外约 6 万输入 Token 及媒体费用，按模型分别出分。默认整组 90 分钟、200 万输入预留，可在下方调整。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
  $('estimate').textContent=msg
  $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
  buttonState()
@@ -114,6 +125,12 @@ async function runForm(mode){
  submitting=true;buttonState()
  const data={mode,auto:true,confirm:true,models:live?chosen:'demo-model',key:live?$('key').value:'',ticket:live?catalogueTicket:''}
  try{
+ if(live){
+   data.profile=$('contract').value
+   data.requiredModel=$('requiredModel').value.trim()
+   if(data.requiredModel&&choices.some(m=>m.id===data.requiredModel)&&!chosen.includes(data.requiredModel))throw Error('请先选中目录中的必测型号')
+   data.limits={inputs:Number($('inputLimit').value),minutes:Number($('timeLimit').value),amount:$('cashLimit').value.trim(),input:$('capIn').value.trim(),output:$('capOut').value.trim(),currency:$('capCurrency').value}
+ }
  const x=await api('start',data)
  if(live&&$('key')){$('key').value='';$('httpOkay').checked=false;scheduleLookup()}
  modal.close();view='simple';await refresh(x.id)
@@ -170,13 +187,24 @@ function paint(){
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
  <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>'+receiptSummary(d):g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
- <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':g.version==='special-1'?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':['special-1','special-2'].includes(g.version)?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
 }
 function retryOne(){
  const model=current.models[0]
  const url=$('url').value
  dashboard(current)
  retryModel=model
+ $('contract').value=current.acceptance?.profile||'auto'
+ const cfg=current.reservation?.config
+ if(cfg){
+   $('inputLimit').value=cfg.inputs
+   $('timeLimit').value=cfg.minutes
+   $('cashLimit').value=cfg.amount||''
+   $('rates').hidden=!cfg.amount
+   $('capCurrency').value=cfg.currency||'USD'
+   $('capIn').value=cfg.input||''
+   $('capOut').value=cfg.output||''
+ }
  $('url').value=url
  scheduleLookup()
  $('errbox').textContent='重新填写地址和密钥后将自动选择 '+model+'。旧报告保留。'

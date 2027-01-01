@@ -96,6 +96,8 @@ async def execute(d,x,event,save,consume):
                     try:await asyncio.wait_for(event.wait(),3)
                     except TimeoutError:pass
                 if event.is_set():d['state']='已停止';return
+                from . import limits
+                if live and not limits.permit(body):d['state']='安全暂停';return
                 r=dict(seq=len(d['rows'])+1,side=side,pair=i+1,case=title,kind='生成',seed=seed,model=model,valid=False,
                        time=datetime.now().isoformat(),status=None,result='发送中',usage={},ttft=None,ms=None,
                        input_hash=hashlib.sha256(json.dumps(body).encode()).hexdigest())

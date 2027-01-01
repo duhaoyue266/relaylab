@@ -3,7 +3,7 @@ import asyncio, hashlib, json, re, secrets, time
 from urllib.parse import urlsplit,quote
 import httpx
 from fastapi import Request, HTTPException
-from . import calibration,selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
+from . import acceptance,calibration,selection,enrollment,engine,community,native, transport, reference, bank, mixing, routing, pair
 
 def target(value,confirmed=None):
     value=value.strip().rstrip('/')
@@ -35,7 +35,9 @@ def catalogue(obj,default,hints=None):
         if gem:mid=mid.removeprefix('models/')
         if not re.fullmatch(r'[\w.-]+(?:/[\w.-]+)*',mid) or len(mid)>150 or '..' in mid or mid.startswith(('sk-','AIza')):continue
         if gem and row.get('supportedGenerationMethods') and 'generateContent' not in row['supportedGenerationMethods']:continue
-        if hints is not None:hints[mid]=selection.declared(row)
+        if hints is not None:
+            hints[mid]=selection.declared(row)
+            hints[('claims',mid)]=acceptance.declarations(row)
         models[mid]=protocol(row,'gemini' if gem else default)
     return models
 
@@ -145,6 +147,7 @@ def register(app,db):
         for model,p in models.items():
             if key in model or model.startswith(('-', '.', '_')):continue
             options[model]=selection.bundle(root,model,p,hints.get(model,[]),refs)
+            options[model]['claims']=hints.get(('claims',model),{})
         ticket=secrets.token_urlsafe(24)
         while len(tickets)>=32:tickets.pop(next(iter(tickets)))
         tickets[ticket]=(time.monotonic(),root,hashlib.sha256(key.encode()).digest(),options)
@@ -157,9 +160,13 @@ def register(app,db):
             if not 1<=len(names)<=4 or len(set(names))!=len(names):raise ValueError()
             if time.monotonic()-stamp>=900 or key!=hashlib.sha256(x['key'].strip().encode()).digest():raise ValueError()
             refs=references(db)
+            missing=x.get('requiredModel','')
+            if missing and (not isinstance(missing,str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._/-]{0,95}',missing) or missing.lower().startswith(('sk-','aiza')) or x['key'].strip() in missing or '..' in missing):raise ValueError()
+            if missing and missing not in names and missing in models:raise ValueError()
             selected=[]
             for model in names:
                 opt=models[model]
+                if missing and missing not in models:opt['missing']=missing
                 checked=[]
                 for expected in opt['plans']:
                     plan,base=selection.plan(url,model,expected['protocol'],refs)

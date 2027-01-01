@@ -156,11 +156,16 @@ def grade(d):
     # Single-source results contribute identity evidence only. A dual probe is scored once.
     add('验真与掺水',35 if d['check']=='dual' else 20,int(call=='consistent') if known else None,ev['identity']+' · '+ev['route'])
     add('模型能力',25,ev['correct']/ev['valid'] if ev['valid']>=9 else None,f"{ev['correct']} / {ev['valid']} 有效题 · "+ev['quality'])
+    tool=d.get('acceptance',{}).get('tool','必测')
+    if tool!='必测':core=[r for r in core if r.get('task')!='tool_roundtrip']
+    total=6 if tool=='必测' else 4
     passed=[r for r in core if r['result']=='通过']
     fast=sum(r['ms']!=None and r['ms']<=1000*d['rules']['seconds'] for r in passed)
-    add('业务交付',20,(len(passed)*.8+fast*.2)/6,f'{len(passed)} / 6 步通过，{fast} 步按时')
+    add('业务交付',20,(len(passed)*.8+fast*.2)/total,f'{len(passed)} / {total} 步通过，{fast} 步按时')
     clean=basic=0
     assessed=[r for r in rows if r['kind'] in ('生成','验真')]
+    if d.get('acceptance'):
+        assessed=[r for r in rows if r['kind'] in ('生成','验真','专项') and r.get('status')==200 and not r.get('code','').endswith('Check')]
     for r in assessed:
         u=ledger.meter(r['usage'],d['protocol'])
         if not u['invalid'] and None not in (u['input'],u['output']):
@@ -177,9 +182,9 @@ def grade(d):
     if ev['versionCount']>1 or d.get('proof',{}).get('versionChange'):caps.append('版本变化待复核')
     if ev['down']:caps.append(ev['quality'])
     if ev['valid']>=9 and ev['correct']/ev['valid']<.7:caps.append('能力正确率低于 70%')
-    if len(passed)<5:caps.append('基础交付不足')
+    if len(passed)<(total if d.get('acceptance') else total-1):caps.append('基础交付不足')
     if not any(r.get('task')=='stream' for r in passed):caps.append('流式未完成')
-    if not any(r['case']=='工具回执' for r in passed):caps.append('工具未闭环')
+    if tool=='必测' and not any(r['case']=='工具回执' for r in passed):caps.append('工具未闭环')
     if not basic:caps.append('无有效用量')
     if bill=='有差额':caps.append('账单差额待核')
     if d['state']=='安全暂停':caps.append('异常暂停')

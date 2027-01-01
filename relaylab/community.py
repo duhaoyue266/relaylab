@@ -38,6 +38,8 @@ async def run(d,ref,url,key,event,save,consume):
     body.pop('max_completion_tokens',None)
     body[ref['tokenLimitField']]=ref['maxTokens']
     body['stream']=False
+    from . import limits
+    if not limits.permit(body):return
     r=dict(seq=len(d['rows'])+1,model=model,case='社区行为指纹',kind='验真',time=datetime.now().isoformat(),ms=None,ttft=None,usage={},status=None,result='发送中')
     d['rows'].append(r)
     save(d)

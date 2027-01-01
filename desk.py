@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -80,6 +80,9 @@ async def reports():
         rows=[r for r in d['rows'] if r['kind']=='生成']
         d['grade']=grade.score(d)
         if d.get('check'):d['grade']=grade.integrated(d,d['grade'])
+        if d.get('acceptance') and not d.get('captureOnly'):
+            d['requirements']=acceptance.summary(d)
+            d['tokenAudit']=ledger.audit_usage(d)
         if d.get('captureOnly'):calibration.annotate(d)
         else:diagnosis.annotate(d)
         d['latency']=latency_summary([r['ms'] for r in rows if r['result']=='通过' and r['ms']!=None])
@@ -150,6 +153,9 @@ async def consume(resp,p,r,start):
 def verify(p,r,out,obj,expected,tool,arg,stream,body):
     end=out.get('terminal_state')
     r['finish']=end if protocols.is_complete(p,end) else '无有效终态'
+    if stream and r.get('stream') and not acceptance.sse(p,r):
+        r.setdefault('wireIssue','流式起止或事件数量不符')
+        return '协议未完成'
     if r.get('stream')!=stream or out.get('error') or (stream and p=='chat' and not out.get('done_seen')):
         return '协议未完成'
     if tool:
@@ -173,7 +179,7 @@ def verify(p,r,out,obj,expected,tool,arg,stream,body):
     if end!=native.END[p]:return '协议未完成'
     answer=(out.get('content') or '').strip()
     if isinstance(expected,dict):
-        try:return '通过' if json.loads(answer)==expected else '字段不符'
+        try:return '通过' if acceptance.same(acceptance.strict_json(answer),expected) else '字段不符'
         except ValueError:return 'JSON 无效'
     return '通过' if answer==expected else '内容不符'
 
@@ -234,6 +240,7 @@ async def run(d,url,key,event,base=None,stage=None):
                             try:await asyncio.wait_for(event.wait(),3)
                             except TimeoutError:pass
                         if event.is_set():d['state']='已停止';return
+                        if live and not limits.permit(body):d['state']='预算暂停';return
                         tool=kind=='tool_roundtrip' and idx==0
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
@@ -316,15 +323,20 @@ async def start(req:Request):
     if auto:
         if mode=='真实调用':
             if x.get('confirm') is not True:raise HTTPException(400,'请确认请求上限')
+            profile=x.get('profile','auto')
+            if not isinstance(profile,str) or profile not in acceptance.PROFILES:raise HTTPException(400,'验收要求无效')
+            try:cfg=limits.parse(x.get('limits',{}))
+            except (ValueError,TypeError,ArithmeticError):raise HTTPException(400,'请检查预算上限，金额预算需要填写正数输入和输出单价')
             url,selected=resolve_catalogue(dict(x,_queue=True))
             prior=[json.loads(row[0]) for row in db.execute("select data from reports where json_extract(data,'$.suite') is not null order by rowid desc")]
             if 'captureRounds' in x:
                 try:group,jobs=calibration.prepare(selected,url,x['captureRounds'],enrollment.build(db) if x['captureRounds']==19 else None)
                 except ValueError:raise HTTPException(400,'请使用 Google 官方 Gemini 型号。批量校准仅支持一个已有未校准双参考的型号')
-            else:group,jobs=queueing.prepare(selected,url,mode,prior)
+            else:group,jobs=queueing.prepare(selected,url,mode,prior,profile)
             for d,_ in reversed(jobs):save(d)
             event=active[group]=asyncio.Event()
-            asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))
+            args=(group,jobs,url,x['key'].strip(),event,active,save,run)
+            asyncio.create_task(queueing.process(*args) if 'captureRounds' in x else limits.execute(queueing.process,*args,cfg))
             return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
             check=dict(kind='dual',limit=81+len(special.plan('chat','demo-model')))
@@ -346,6 +358,7 @@ async def start(req:Request):
         prior=(json.loads(row[0]) for row in db.execute('select data from reports order by rowid desc'))
         engine.configure(d,url,prior)
         engine.standards.plan(d,[])
+        acceptance.configure(d,'auto',{})
     save(d)
     event=active[d['id']]=asyncio.Event()
     asyncio.create_task(run(d,url,key,event,base))

@@ -1,6 +1,6 @@
 """Only timing and counts survive parsing. No SSE payloads in evidence."""
 import json, time
-from . import native,stats
+from . import acceptance,native,stats
 from .protocols.common import parse_sse_stream
 
 def ms(start):
@@ -14,9 +14,11 @@ def event(p,lines,r,at):
         r['eventFrames']=r.get('eventFrames',0)+1
         if r['eventFrames']>4096:raise ValueError('too many events')
         if raw=='[DONE]':
+            acceptance.frame(p,r,{},True)
             if p=='chat':r['endMs']=at
             continue
         obj=json.loads(raw)
+        acceptance.frame(p,r,obj)
         kind=obj.get('type')
         text=''
         thought=tool=end=False
@@ -104,7 +106,7 @@ def annotate(reports):
         rows=[r for r in d['rows'] if r.get('code') in ('run1','run2','run3')]
         if rows:d['streamStats']=metrics(rows,d['rules']['seconds'])
         if not d.get('channel') or d['state']!='已完成' or d.get('mode')!='真实调用':continue
-        key=(d['channel'],tuple(d['models']),d['protocol'],d['suite'],d['specialVersion'],d['rules']['seconds'])
+        key=(d['channel'],tuple(d['models']),d['protocol'],d['suite'],d['specialVersion'],d['rules']['seconds'],d.get('acceptance',{}).get('profile'))
         histories.setdefault(key,[]).append(d)
     for history in histories.values():
         history.sort(key=lambda x:x['epoch'],reverse=True)

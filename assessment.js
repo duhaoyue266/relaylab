@@ -1,7 +1,7 @@
 function assessmentRules(){
  pop('综合评分 · 证据与门槛',`<p>新版固定满分 100。验真与掺水 30，能力 12，业务交付 15，Token 计量 8，扣费 5。参数、缓存、长文、稳定性各 5，推理 6，多模态 4。</p>
  <p>只累计已取得的证据，未核实项不折算、不算失败。单参考最多 18 分，无计量对照或读数不一致时字段质量最多 4 分。达到 80 分且双参考一致、没有关键异常才合格。证据不足时显示待复核。</p>
- <p>越界参数仍返回答案、结构化输出、工具闭环、流式等关键项失败最高 79 分。中断不评分。旧版按已覆盖权重折算，不能直接比较。原厂直采会增加 60 次参考采样。</p>
+ <p>有效与越界参数均获答案、结构化输出或流式等必测项失败最高 79 分。工具闭环按目录声明或验收要求判定；视觉业务必测图片。真实双参考须完成校准。中断不评分。旧版按已覆盖权重折算，不能直接比较。原厂直采会增加 60 次参考采样。</p>
  <p>缓存仅比较四次报告读量。长文测试约 8 千和 3.2 万词元，按实际回报输入核验。单次答题和三次串行测速不代表完整能力或并发容量。HTTP 400 等仅表示此次请求被拒，不能直接证明不支持。</p>
  <p>来源按入口和响应标记描述，不凭单一字段认证供应商。只有与相同协议、型号及题面的完整参考比较，才提示疑似下降。授权方式与账号调度需要独立证明。</p>
  <p class="note">该规则用于本机筛查，尚未完成真实渠道误报率校准。</p>`)
@@ -31,7 +31,7 @@ function assessmentSummary(d){
  const g=d.grade,v=g.evidence
  if(!v)return ''
  const short=s=>esc(s)
- return receiptSummary(d)+(g.version==='special-1'?'<details><summary>六项专项结果 · '+g.parts.slice(5).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
+ return receiptSummary(d)+(['special-1','special-2'].includes(g.version)?'<details><summary>六项专项结果 · '+g.parts.slice(5).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.quality],['能力答题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
 }
 
 function autoShelf(){
@@ -42,6 +42,20 @@ function autoShelf(){
 
 function receiptFacts(d){
  const s=d.streamStats,t=d.retest,f={},a=d.attemptStats
+ if(d.acceptance&&!d.captureOnly){
+   f['验收要求']=d.acceptance.title+(d.missingModel?' · 必测型号未列出 '+d.missingModel:'')
+   for(const x of d.requirements||[])f[x.name+' · '+x.scope]=x.scope==='不适用'?'已跳过':x.result
+   const skips=Object.entries(d.acceptance.skip||{}).map(([k,v])=>k+' · '+v)
+   if(skips.length)f['跳过的专项']=skips.join('，')
+ }
+ const u=d.tokenAudit,b=d.reservation
+ if(u){
+   f['用量审计']=u.valid+' / '+u.total+' 条正向 200 响应可核，缺失 '+u.missing+'，冲突或不可比 '+u.conflict+'，零输入 '+u.zero
+   f['可核样本小计']='输入 '+u.input+' · 输出 '+u.output+' · 已知缓存读 '+u.cache+'（'+u.unknownCache+' 条未报告缓存）'
+   if(u.issues.length)f['待核编号']=u.issues.map(x=>'#'+x.seq+' '+x.reason).join('，')
+ }
+ if(b)f['整组累计预留']=b.calls+' 次 · 输入 '+b.input+' / '+b.config.inputs+' · '+(b.amount==null?'未设金额上限':b.amount+' / '+b.config.amount+' '+b.config.currency)+' · '+b.config.minutes+' 分钟'+(b.reason?' · '+b.reason:'')
+
  if(a){
    f['已结束请求']=a.finished+' 次，含正向 '+a.positive+'、负向 '+a.negative+'。协议切换相关尝试 '+a.compat+' 次已含在正向内'
    f['正向 HTTP']=a.http+' / '+a.positive+' 次返回 2xx，其中 '+a.interrupted+' 次超时、协议或解析异常。另有 '+a.other400+' 次 HTTP 400'
@@ -71,7 +85,7 @@ function streamSummary(s){
 }
 function receiptSummary(d){
  const t=d.retest
- const breakdown=d.attemptStats?'<details style="margin:12px 0"><summary>请求统计 · 已结束 '+d.attemptStats.finished+' 次</summary><div class="scroll">'+grid(['范围','统计'],Object.entries(receiptFacts({attemptStats:d.attemptStats})).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div></details>':''
+ const breakdown=d.attemptStats?'<details style="margin:12px 0"><summary>请求统计 · 已结束 '+d.attemptStats.finished+' 次</summary><div class="scroll">'+grid(['范围','统计'],Object.entries(receiptFacts({...d,streamStats:null,retest:null})).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div></details>':''
  if(!t)return breakdown+streamSummary(d.streamStats)
  const i=list.findIndex(x=>x.id===t.id)
  return breakdown+'<details style="margin:12px 0"><summary>同渠道复测 · 新增失败 '+t.lost.length+' 项，恢复 '+t.gained.length+' 项</summary><div class="scroll">'+grid(['对照项','变化'],Object.entries(receiptFacts({retest:t})).map(a=>'<tr>'+a.map(cell).join('')+'</tr>'))+'</div>'+(i<0?'':'<button onclick="selectGrade('+i+')">查看上次报告 ›</button>')+'</details>'+streamSummary(d.streamStats)

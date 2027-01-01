@@ -35,9 +35,10 @@ def register(app,db,save,active,consume):
             result=ledger.reconcile(d,opts)
             if d.get('check') and d['state']=='已完成' and opts.get('csv') and opts.get('apply') and result['side']=='relay' and result['rows']:
                 mismatch=any(r['state']=='金额差异' for r in result['rows'])
-                complete=result['matched']==len(d['rows']) and not result['unmatched']
+                complete=(result['matched']>0 and result['resolved']==len(d['rows']) and not result['unmatched']
+                          and not any('成功请求输入为零，需复核' in r['notes'] or any('冲突' in s for s in r['notes']) for r in result['rows']))
                 status='有差额' if mismatch else '一致' if complete else '未完整'
-                d.setdefault('settlements',[]).append(dict(status=status,card=result['card'],matched=result['matched'],delta=result['delta'],rows=result['rows']))
+                d.setdefault('settlements',[]).append(dict(status=status,card=result['card'],matched=result['matched'],resolved=result['resolved'],delta=result['delta'],rows=result['rows']))
                 save(d)
                 result['applied']=status
             return result

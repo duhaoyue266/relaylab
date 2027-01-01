@@ -4,7 +4,7 @@ from datetime import datetime
 from urllib.parse import urlsplit
 import httpx
 from fastapi import Request,HTTPException
-from . import native,delivery
+from . import native,delivery,acceptance
 from .transport import check_destination
 
 def now():return datetime.now().isoformat(timespec='seconds')
@@ -30,7 +30,7 @@ async def probe(d,key,url,consume,mock,save):
                 resp=mock(p,text if seq%4!=2 else 'wrong',stream,False,None,False)
                 out,_=await consume(resp,p,r,start)
             if r['status']==200:
-                r['result']='通过' if bool(r.get('stream'))==stream and (not stream or (r.get('ttft')!=None and (p!='chat' or out.get('done_seen')))) and out.get('terminal_state')==native.END[p] and not out.get('error') and (out.get('content') or '').strip()==text else '校验失败'
+                r['result']='通过' if bool(r.get('stream'))==stream and (not stream or (acceptance.sse(p,r) and r.get('ttft')!=None and (p!='chat' or out.get('done_seen')))) and out.get('terminal_state')==native.END[p] and not out.get('error') and (out.get('content') or '').strip()==text else '校验失败'
             elif r['result']=='发送中':r['result']='状态异常'
     except (TimeoutError,httpx.TimeoutException):r['result']='超时'
     except Exception:r['result']='连接或解析失败'

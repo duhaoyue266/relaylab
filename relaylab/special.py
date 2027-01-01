@@ -1,7 +1,7 @@
 """Bounded one-click probes. Persist observations, never requests or reasoning text."""
 import base64,hashlib,io,math,random,statistics,struct,wave,zlib
 from pathlib import Path
-from . import native,ledger
+from . import acceptance,native,ledger
 
 GROUPS=[
  ('参数约束',5,'cap,control,stop,sampling,tempCheck,topCheck,thinkCheck'),
@@ -12,6 +12,8 @@ GROUPS=[
  ('流式稳定性',5,'run1,run2,run3')]
 LABELS='输出截断 默认对照 停止词 采样参数 温度边界 topP边界 推理档位边界 首次A 重用A 新前缀B 回访A 低档 高档 短对照 中篇 长篇 图片 文档 音频 视频 采样1 采样2 采样3'.split()
 CODES=[c for _,_,cs in GROUPS for c in cs.split(',')]
+SAMPLING={f'{key}{side}{n}':(key,v) for key,levels in [('temperature',(.1,.9)),('topP',(.1,.95))]
+          for side,v in zip(('Low','High'),levels) for n in range(3)}
 def plan(p,model):
     skip=set()
     if p=='responses':skip.add('stop')
@@ -20,7 +22,8 @@ def plan(p,model):
     if p!='gemini' and not (p=='chat' and 'audio' in model.lower()):skip.add('audio')
     if p=='chat':skip.add('pdf')
     return [dict(task_type='special',steps=1,code=c,title=name+' · '+LABELS[CODES.index(c)])
-            for name,_,cs in GROUPS for c in cs.split(',') if c not in skip]
+            for name,_,cs in GROUPS for c in cs.split(',') if c not in skip]+[
+            dict(task_type='special',steps=1,code=c,title='参数对照 · '+c) for c in ['cap64','nested',*SAMPLING]]
 
 def media(c,rng):
     i=rng.randrange(2)
@@ -56,6 +59,7 @@ def media(c,rng):
     return 'image/png',data,'Read grid in row order. Return four letters only (R red G green B blue Y yellow).',''.join(colors)
 
 def build(d,c):
+    if c=='nested':return acceptance.nested(d)
     p,m=d['protocol'],d['models'][0]
     rng=random.Random(d['id'])
     stream=c.startswith('run')
@@ -65,7 +69,10 @@ def build(d,c):
     if cache:
         prefix=hashlib.sha256((d['id']+('B' if c=='other' else 'A')).encode()).hexdigest()
         prompt=prefix+(' orange' if c=='other' else ' apple')*4608+'\n'+prompt
-    if c in ('control','cap','stop'):
+    if c in SAMPLING:
+        prompt='任选下列一个字母来代表清晨，不解释。只输出 A、B、C 或 D。'
+        expected='A'
+    if c in ('control','cap','cap64','stop'):
         expected=' '.join(map(str,range(1,101)))
         prompt='Print integers 1 through 100 separated by single spaces only.'
     if c in ('low','high'):
@@ -95,6 +102,11 @@ def build(d,c):
         cfg.pop(key)
         key='max_tokens'
     cfg[key]=32 if c=='cap' else 2048 if c in ('low','high') else 1024
+    if c=='cap64':cfg[key]=64
+    if c in SAMPLING:
+        param,value=SAMPLING[c]
+        cfg['top_p' if param=='topP' and p!='gemini' else param]=value
+        cfg[key]=128
     if c=='stop':
         expected=' '.join(map(str,range(1,11)))
         cfg[{'chat':'stop','messages':'stop_sequences','gemini':'stopSequences'}[p]]=[' 11']
@@ -143,13 +155,19 @@ def observe(r,d,out,obj,normal):
     if d['mode']!='真实调用':
         if c.startswith('run'):r.update(contentEvents=3,maxGapMs=50)
         r.update(inputCount=dict(short=50,medium=8200,long=32800).get(c,4610),cacheRead=4500 if c in ('hot','again') else 0)
-        if c=='cap':r.update(generated=32,finish='模拟截断');return '通过'
+        if c in ('cap','cap64'):r.update(generated=32 if c=='cap' else 64,finish='模拟截断');return '通过'
         if c in ('low','high'):r['reasoningCount']=16 if c=='low' else 120
-    if c=='cap':
+    if c in SAMPLING and normal in ('通过','内容不符'):
+        text=(out.get('content') or '').strip()
+        if text not in ('A','B','C','D'):return '格式不符'
+        r['option']=text
+        return '已采样'
+    if c in ('cap','cap64'):
+        ceiling=32 if c=='cap' else 64
         if r['generated'] is None:return '计量不足'
-        if r['generated']>32:return '超出输出上限'
+        if r['generated']>ceiling:return '超出输出上限'
         reason=out.get('finish_reason') or out.get('terminal_state')
-        if reason in ('length','max_tokens','max_output_tokens','MAX_TOKENS') and 0<r['generated']<=32 and not r.get('stream'):
+        if reason in ('length','max_tokens','max_output_tokens','MAX_TOKENS') and 0<r['generated']<=ceiling and not r.get('stream'):
             r['finish']=reason
             return '通过'
         return '未观察到截断'
@@ -173,6 +191,16 @@ def apply(d,g):
         parts[3].update(value=round(parts[3]['value']/2,2),max=4)
         parts[3]['desc']+=' · 仅计字段质量'
     caps=g['caps']
+    policy=d.get('acceptance')
+    if policy:
+        audit=ledger.audit_usage(d)
+        if audit['total']:
+            parts[3]['value']=round(min(parts[3]['value'],parts[3]['max']*audit['valid']/audit['total']),2)
+            parts[3]['desc']=f"可核用量 {audit['valid']} / {audit['total']}，冲突或不可比 {audit['conflict']}，零输入 {audit['zero']}"
+        if d.get('missingModel'):caps.append('必测型号未列入渠道目录')
+        if policy.get('vision') and rows.get('image',{}).get('result')!='通过':caps.append('必测图片未交付')
+        if policy['profile']=='tool' and rows.get('nested',{}).get('result')!='通过':caps.append('必测嵌套结构未交付')
+        if any(r.get('wireIssue') for r in d['rows']):caps.append('流式事件顺序或终态异常')
     if any(r.get('task')=='json_schema' and r['result']!='通过' for r in d['rows']):caps.append('结构化输出未通过')
     def obs(c,k):return rows.get(c,{}).get(k)
     def ok(c):return obs(c,'result')=='通过'
@@ -188,14 +216,37 @@ def apply(d,g):
             if ok('control'):
                 if obs('cap','result') in ('通过','超出输出上限'):checked.append(ok('cap'))
                 if obs('stop','result') in ('通过','内容不符'):checked.append(ok('stop'))
+            if 'cap64' in rows:
+                notes.append('64 上限输出 '+str(obs('cap64','generated') or '—'))
+                if ok('control') and obs('cap64','result') in ('通过','超出输出上限'):checked.append(ok('cap64'))
+                if obs('cap64','result')=='超出输出上限':caps.append('64 Token 上限异常')
+                if ok('cap') and ok('cap64') and (obs('cap64','generated') or 0)<=(obs('cap','generated') or 0):
+                    notes.append('增大上限后未见输出量增长')
+                    if ok('control'):checked[-1]=False
+                notes.append('嵌套 JSON '+acceptance.category(rows.get('nested',{})))
+                for param in ('temperature','topP'):
+                    counts=[]
+                    for side in ('Low','High'):
+                        opts=[obs(f'{param}{side}{i}','option') for i in range(3)]
+                        counts.append(''.join(x or '—' for x in opts))
+                    status='样本不足' if '—' in ''.join(counts) else ('两档频次相同' if sorted(counts[0])==sorted(counts[1]) else '两档频次有差异')
+                    notes.append(param+' 低/高档 '+' / '.join(counts)+'，'+status+'，不推断生效')
             expected_checks=[c for c in codes if c.endswith('Check')]
             for c in expected_checks:
-                if obs(c,'result') in ('按预期拒绝','越界仍返回答案'):checked.append(obs(c,'result')=='按预期拒绝')
+                if obs(c,'result') in ('按预期拒绝','越界仍返回答案'):
+                    checked.append(obs(c,'result')=='按预期拒绝')
             ratio=sum(checked)/len(checked) if checked else None
-            possible=1+int('stop' in codes)+len(expected_checks)
+            possible=1+int('stop' in codes)+len(expected_checks)+int('cap64' in rows)
             weight=round(5*len(checked)/possible,2) if checked else 5
-            if any(obs(c,'result')=='越界仍返回答案' for c in codes):caps.append('越界参数仍返回答案，需核对转发规则')
+            if any(obs(c,'result')=='越界仍返回答案' for c in codes):
+                if not policy:caps.append('越界参数仍返回答案，需核对转发规则')
+                else:
+                    for c,positive in [('tempCheck','temperatureLow0'),('topCheck','topPLow0'),('thinkCheck','high')]:
+                        if obs(c,'result')=='越界仍返回答案' and obs(positive,'result') in ('通过','已采样'):
+                            caps.append('有效与越界参数均获答案，需核对转发规则')
+                            break
             if obs('cap','result')=='超出输出上限':caps.append('输出上限异常')
+            if policy and ok('control') and obs('stop','result')=='内容不符':caps.append('停止词未按预期截断')
         elif name=='前缀缓存':
             reads=[obs(c,'cacheRead') for c in codes]
             notes.append('读量 '+' / '.join(str(x) if x!=None else '—' for x in reads))
@@ -242,6 +293,13 @@ def apply(d,g):
     if d.get('calibrationPolicy') and d.get('mode')=='真实调用' and d.get('check')=='dual' and not (d.get('proof') or {}).get('calibrated'):
         reasons.append('双参考尚未通过独立校准')
         if label=='合格':label='待复核'
+    if policy:
+        if audit['conflict'] or audit['zero']:
+            reasons.append('用量计数异常，需复核')
+            if label=='合格':label='待复核'
+        if any(x.get('result')=='越界仍返回答案' for x in rows.values()) and not any('越界参数' in reason for reason in caps):
+            reasons.append('越界请求得到答案，缺有效对照')
+            if label=='合格':label='待复核'
     if cover<100:reasons.append(f'{100-cover:.2f} 分缺少证据，未折算')
-    g.update(version='special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
+    g.update(version='special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
     return g

@@ -57,6 +57,12 @@ def reconcile(report, options):
         rates=[money(card.get(k)) for k in fields]
         writes=[money(card[k]) if card.get(k) not in (None,'') else None for k in ('write5','write60')]
         if not rates[-1]:raise ValueError('倍率必须大于零')
+        if card.get('tierAt') not in (None,''):
+            if not re.fullmatch('[1-9][0-9]{0,8}',str(card['tierAt'])):raise ValueError('分档阈值无效')
+            tier=money(card.get('tierFactor'))
+            if not tier:raise ValueError('分档倍率无效')
+        elif card.get('tierFactor') not in (None,''):raise ValueError('缺少分档阈值')
+        card={k:v for k,v in card.items() if k in (*fields,'version','currency','write5','write60','tierAt','tierFactor')}
     ledger=defaultdict(list)
     ids=set()
     raw=options.get('csv','').strip().lstrip('\ufeff')
@@ -68,7 +74,8 @@ def reconcile(report, options):
         for line in reader:
             if line['batch']!=report['id'] or not card or line['currency']!=card['currency']:
                 raise ValueError('批次或币种不匹配，请核对价卡')
-            tx=line['tx']
+            if None in line or None in line.values():raise ValueError('列数不匹配')
+            tx=line['tx'].strip()
             if not tx or tx in ids:raise ValueError('流水编号缺失或重复，未执行对账')
             ids.add(tx)
             if line['type'] not in ('charge','refund','pending'):raise ValueError('流水类型应为 charge、refund 或 pending')
@@ -88,6 +95,11 @@ def reconcile(report, options):
             row=meter(r['usage'],r.get('protocol') or report['protocol'])
             a,c,b=row['input'],row['cache'],row['output']
             fee=net=diff=None
+            high=bool(card and card.get('tierAt') and a!=None and a>int(card['tierAt']))
+            row['tier']='长输入' if high else '基础'
+            if a==0 and b==0:row['notes'].append('明确报告零用量')
+            if rates and c is None and rates[0]!=rates[1]:row['notes'].append('缓存量未知，费率不同')
+            if r.get('status')==200 and a==0:row['notes'].append('成功请求输入为零，需复核')
             if rates and not row['invalid'] and None not in (a,b) and (c!=None or rates[0]==rates[1]):
                 sizes=[row['write5'] or 0,row['write60'] or 0]
                 if any(n and price is None for n,price in zip(sizes,writes)):
@@ -95,13 +107,17 @@ def reconcile(report, options):
                 else:
                     normal=a-(c or 0)-sum(sizes)
                     charge=normal*rates[0]+(c or 0)*rates[1]+b*rates[2]+sum(n*(price or 0) for n,price in zip(sizes,writes))
-                    fee=(charge*rates[3]/1000000).quantize(Decimal('0.00000001'),rounding=ROUND_HALF_UP)
+                    fee=(charge*rates[3]*(tier if high else 1)/1000000).quantize(Decimal('0.00000001'),rounding=ROUND_HALF_UP)
                     expected+=fee
             bills=ledger.pop(r['seq'],[])
             state='待流水' if fee!=None else '待核'
+            row['refunds']=sum(k=='refund' for k,v in bills)
+            row['charges']=sum(k=='charge' for k,v in bills)
             if bills:
                 if any(k=='pending' for k,v in bills):state='待结算'
                 elif sum(k=='charge' for k,v in bills)>1:state='多笔扣款待核'
+                elif not row['charges']:state='仅有退款，缺原扣款'
+                elif sum(v for k,v in bills if k=='refund')>sum(v for k,v in bills if k=='charge'):state='退款超出扣款'
                 else:
                     net=sum(v if k=='charge' else -v for k,v in bills)
                     actual+=net
@@ -110,10 +126,35 @@ def reconcile(report, options):
                         compared+=fee
                         paid+=net
                         state='金额差异' if diff else '金额一致'
+                    elif net==0 and r.get('status') in (400,404,415,422) and not r.get('usage') and not row['refunds']:
+                        state='拒绝请求零扣费已核'
                     else:state='缺可比估价'
             fmt=lambda v:None if v==None else format(v,'f')
             rows.append(dict(**row,seq=r['seq'],model=r['model'],result=r['result'],fee=fmt(fee),net=fmt(net),diff=fmt(diff),state=state))
-    return dict(rows=rows,priced=sum(r['fee']!=None for r in rows),matched=sum(r['diff']!=None for r in rows),
-                unmatched=sorted(ledger),expected=fmt(expected) if rows else None,actual=fmt(actual) if rows else None,
-                delta=fmt(paid-compared) if rows else None,card=card,side=scope,model=model,batch=report['id'],mode=report['mode'],version='ledger-1')
+    resolved=sum(r['state'] in ('金额一致','金额差异','拒绝请求零扣费已核') for r in rows)
+    return dict(rows=rows,resolved=resolved,priced=sum(r['fee']!=None for r in rows),matched=sum(r['diff']!=None for r in rows),
+                unmatched=sorted(ledger),expected=fmt(expected) if any(r['fee']!=None for r in rows) else None,actual=fmt(actual) if any(r['net']!=None for r in rows) else None,
+                delta=fmt(paid-compared) if any(r['diff']!=None for r in rows) else None,card=card,side=scope,model=model,batch=report['id'],mode=report['mode'],version='ledger-2')
 
+
+def audit_usage(d):
+    rows=[r for r in d['rows'] if r.get('status')==200 and not r.get('code','').endswith('Check')]
+    summary=dict(total=len(rows),valid=0,missing=0,zero=0,conflict=0,input=0,output=0,cache=0,unknownCache=0,issues=[])
+    for r in rows:
+        m=meter(r.get('usage',{}),r.get('protocol') or d['protocol'])
+        reason=None
+        if m['invalid'] or any('冲突' in x for x in m['notes']):
+            reason='计数冲突或不可比'
+            summary['conflict']+=1
+        elif None in (m['input'],m['output']):
+            reason='用量不全'
+            summary['missing']+=1
+        elif not m['input']:
+            reason='输入为零'
+            summary['zero']+=1
+        else:
+            summary['valid']+=1
+            for key in ('input','output','cache'):summary[key]+=m[key] or 0
+            if m['cache']==None:summary['unknownCache']+=1
+        if reason:summary['issues'].append(dict(seq=r.get('seq'),reason=reason))
+    return summary
