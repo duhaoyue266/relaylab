@@ -132,7 +132,8 @@ def register(app,db):
             tokens=[dict(model=k[1],protocol=k[0],**v) for k,v in engine.standards.TOKEN_BANK.items()])
     @app.post('/catalogue')
     async def fetch(req:Request):
-        x=await req.json()
+        return await get_catalogue(await req.json())
+    async def get_catalogue(x):
         key=x.get('key','').strip()
         try:
             async with asyncio.timeout(22):
@@ -176,6 +177,7 @@ def register(app,db):
             if x.get('_queue'):return url,selected
             return url,*selected[0][2][0]
         except Exception:raise HTTPException(400,'目录已更新或过期，请刷新模型列表')
+    resolve.catalogue=get_catalogue
     return resolve
 
 async def inspect_batch(d,base,url,key,event,save,consume):

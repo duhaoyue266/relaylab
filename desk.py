@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import publishing,privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -56,7 +56,18 @@ async def guard(req:Request,next):
     host=f'127.0.0.1:{c.PORT}'
     origin=os.environ.get('RELAYLAB_ORIGIN','http://'+host)
     if req.headers.get('host')!=host:return JSONResponse({},403)
-    res=await login.handle(req) if login else None
+    if req.url.path.startswith('/v1/'):
+        grant=publishing.authorized(db,req)
+        if not grant:res=JSONResponse({'detail':'需要有效令牌'},401,headers={'WWW-Authenticate':'Bearer'})
+        elif req.headers.get('origin') not in (None,origin) or (req.method!='GET' and grant[1]!='run'):
+            res=JSONResponse({'detail':'无调用权限'},403)
+        else:
+            req.state.grant=grant[0]
+            res=await next(req)
+    elif (req.method,req.url.path) in (('GET','/share'),('POST','/share/view')):
+        res=await next(req)
+        res.headers['X-Robots-Tag']='noindex, nofollow, noarchive'
+    else:res=await login.handle(req) if login else None
     if res is None:
         if req.method!='GET' and (req.headers.get('origin')!=origin or req.headers.get('x-op')!=token):
             return JSONResponse({},403)
@@ -71,7 +82,7 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'publishing.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
@@ -361,7 +372,9 @@ resolve_catalogue=automatic.register(app,db)
 
 @app.post('/start')
 async def start(req:Request):
-    x=await req.json()
+    return await submit(await req.json())
+
+async def submit(x):
     if active:raise HTTPException(409,'已有批次运行中')
     mode=x['mode']
     auto=x.get('auto') is True
@@ -417,6 +430,7 @@ async def start(req:Request):
     asyncio.create_task(run(d,url,key,event,base))
     return {'id':d['id']}
 
+publishing.register(app,db,active,reports,resolve_catalogue.catalogue,submit,c.APP_ROOT)
 from relaylab import audit_api,pair
 audit_api.register(app,db,save,active,consume)
 from relaylab import reference,watch

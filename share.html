@@ -1,0 +1,29 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>衡鉴 · 测评快照</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#17203b;font:15px/1.7 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:32px 18px}header{display:flex;justify-content:space-between;color:#5847bb;font-weight:700}article{margin:24px 0;background:white;border-radius:22px;padding:clamp(18px,5vw,42px);box-shadow:0 12px 42px #2326490b}h1{font-size:24px;margin:0}strong{display:block;font-size:34px;color:#5743bd;margin:16px 0}p,footer{color:#626e85}section{display:grid;grid-template-columns:8em 1fr 6em;align-items:center;gap:10px;border-top:1px solid #eef0f6;padding:10px 0}i{background:#edeafb;border-radius:8px}b{display:block;background:#7465d9;border-radius:8px;height:7px}span{text-align:right}footer{font-size:13px}button{border:none;background:#fff;color:inherit;border-radius:12px;padding:8px 15px;cursor:pointer}@media print{button{display:none}}</style>
+<main><header>衡鉴 RelayLab · 只读快照<button onclick="print()">打印</button></header><article id="report">正在核对链接…</article><footer id="note"></footer></main>
+<script>
+const target=document.getElementById('report'),note=document.getElementById('note')
+const secret=location.hash.slice(1)
+function node(tag,text,parent=target){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+async function openReport(){
+ try{
+ const res=await fetch('./share/view',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret})})
+ if(!res.ok)throw Error()
+ const {snapshot:d,created,expires}=await res.json()
+ target.replaceChildren()
+ node('h1',d.mode+' · '+d.protocol)
+ node('p',d.date+'　评分版本 '+d.method+'　证据覆盖 '+(d.coverage==null?'未知':d.coverage+'%'))
+ node('strong',d.score+' / 100 · '+d.verdict)
+ for(const p of d.parts){
+ const row=node('section','')
+ node('div',p.name,row)
+ node('b','',node('i','',row)).style.width=(100*(p.earned||0)/p.weight)+'%'
+ node('span',p.earned==null?'未核实':p.earned+' / '+p.weight,row)
+ }
+ node('p','本页为分享时的固定结果。限分可能使总分低于分项之和。分数不证明模型来源、长期可用性或实际扣费。')
+ note.textContent='生成于 '+new Date(created*1000).toLocaleString()+' · 到期 '+new Date(expires*1000).toLocaleString()
+ setTimeout(()=>{target.textContent='链接已过期';note.textContent=''},Math.max(0,expires*1000-Date.now()))
+ }catch{target.textContent='链接无效、已撤销或已过期。'}
+}
+openReport()
+</script></html>
