@@ -69,7 +69,7 @@ async function rankingPage(){
  pop('渠道排行榜',`<p class="hint">近 30 天真实测评，按型号、协议、验收要求、性能设置和题库版本分组。每个渠道至少 3 次完整评分才列名次。先按合格次数占全部尝试比例，再按综合分中位数排序。中断和待复核不算合格。</p><select id="boardFilter" style="width:100%"></select><div id="boardTable"></div>`)
  const select=$('boardFilter'),target=$('boardTable')
  if(!boards.length){select.hidden=true;target.textContent='暂无新版真实渠道记录，模拟和原厂采集不参与排名。';return}
- boards.forEach((b,i)=>select.add(new Option([b.model,names[b.protocol],({text:'纯文本',auto:'自动',tool:'工具',vision:'视觉'})[b.profile],b.ladder?'阶梯':'串行',b.hours+'h',b.bank?.slice(0,8)].filter(Boolean).join(' · '),i)))
+ boards.forEach((b,i)=>select.add(new Option([b.model,names[b.protocol],({text:'纯文本',auto:'自动',tool:'工具',vision:'视觉'})[b.profile],b.ladder?'阶梯':'串行',b.hours+'h',b.policy,b.bank?.slice(0,8)].filter(Boolean).join(' · '),i)))
  select.onchange=()=>{
   const rows=boards[select.selectedIndex].items
   target.innerHTML=grid(['名次','渠道','完整/尝试','合格率','综合分','覆盖','业务分','首答 ms','Token/s',''],rows.map((r,i)=>'<tr>'+[r.rank??'样本少',r.label,r.complete+'/'+r.attempts,r.rate+'%',r.score,r.coverage==null?'—':r.coverage+'%',r.business,r.ttft,r.tps].map(cell).join('')+'<td><button data-view="'+i+'">最新报告</button></td></tr>'))+'<p class="hint">各分值和速度显示中位数。覆盖与测试时段可能不同，仅供内部筛查。</p>'

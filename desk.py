@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import publishing,privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import validation,publishing,privatebank,performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -82,7 +82,7 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'publishing.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'privatebank.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'publishing.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'validation.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
@@ -430,6 +430,7 @@ async def submit(x):
     asyncio.create_task(run(d,url,key,event,base))
     return {'id':d['id']}
 
+validation.register(app,db,active,reports)
 publishing.register(app,db,active,reports,resolve_catalogue.catalogue,submit,c.APP_ROOT)
 from relaylab import audit_api,pair
 audit_api.register(app,db,save,active,consume)

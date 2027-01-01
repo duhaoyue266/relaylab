@@ -13,7 +13,9 @@ def pack(db):
             d.get('channel')!=hashlib.sha256(calibration.GOOGLE.encode()).hexdigest()[:16] or
             not 0<=time.time()-d['epoch']<72*3600):continue
         row=enrollment.snapshot(d)
-        if row:samples.append(row)
+        if row:
+            row['reserved']=bool(d.get('reservedBlind'))
+            samples.append(row)
     return dict(bank=bank.DIGEST,method=standards.METHOD,records=samples)
 
 def restore(row):
@@ -21,11 +23,12 @@ def restore(row):
     if not re.fullmatch(r'gemini-[a-zA-Z0-9_.-]{1,120}',model) or row['p']!='gemini':raise ValueError('型号或协议异常')
     if not all(re.fullmatch('[0-9a-f]{16}',row[k]) for k in ('id','version')):raise ValueError('无效批次')
     if not 0<=time.time()-row['ts']<72*3600:raise ValueError('时间无效或批次已过期')
-    if len(row['answers'])!=bank.SIZE:raise ValueError('题数错误')
+    if not isinstance(row['answers'],list) or len(row['answers'])!=bank.SIZE:raise ValueError('题数错误')
     d=calibration.prepare([(model,{'limit':63},[({'protocol':'gemini','kind':'enroll'},{'id':'direct'})])],calibration.GOOGLE,1)[1][0][0]
     d.update(id=row['id'],date=datetime.fromtimestamp(row['ts']).strftime('%Y-%m-%d %H:%M'),epoch=row['ts'],
              state='已完成',enrolled=True,transferred=True,name=model+' · 管理员迁入',bankDigest=bank.DIGEST)
     d.pop('group')
+    if row.get('reserved') is True:d['reservedBlind']=True
     def record(title,**fields):
         d['rows'].append(dict(model=model,kind='验真',seq=len(d['rows'])+1,time=datetime.fromtimestamp(row['ts']).isoformat(),
                               case=title,ms=None,ttft=None,status=None,result='已采样',**fields))

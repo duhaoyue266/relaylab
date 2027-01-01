@@ -1,5 +1,6 @@
 function assessmentRules(){
  pop('综合评分 · 证据与门槛',`<p>新版固定满分 100。验真与掺水 30，能力 12，业务交付 15，Token 计量 8，扣费 5。参数、缓存、长文、稳定性各 5，推理 6，多模态 4。</p>
+ <p>校准版对未校准的双参考保留原始观察，验真结论暂不判定，不凭这项证据触发不合格。玄石配对分差和模拟回放不参与正式评分。</p>
  <p>性能版在稳定性 5 分内合并串行、并发按时交付、可见正文速率（20 字符/秒达标）及恢复观测；持续监控达到 3 轮后参与评分，缓存至少 3 对有效读数才影响缓存分。报价单列，低价不能抵消质量问题。</p>
  <p>深度版将能力 12 分拆为固定题、动态推理、材料核验各 4 分。跨段推理从长文中分配 3 分，工具纠错从交付中分配 3 分。按实际适用项计算，不重复计分。</p>
  <p>动态题至少 6 道有效才判分，正确率低于一半、缺证据题至少两次数值作答、工具必测未闭环或固定题连续两轮比此前中位数少答对至少 3 道，最高 79 分。单轮波动仅提示复核。</p>
@@ -34,7 +35,7 @@ function assessmentSummary(d){
  const g=d.grade,v=g.evidence
  if(!v)return ''
  const short=s=>esc(s)
- return depthPanel(d)+receiptSummary(d)+(['special-1','special-2','depth-1','service-7'].includes(g.version)?'<details><summary>六项专项结果 · '+g.parts.slice(5,11).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5,11).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.depth?.trend.alert?v.depth.trend.label:v.quality],['固定能力题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
+ return depthPanel(d)+receiptSummary(d)+(['special-1','special-2','depth-1','service-7','validation-9'].includes(g.version)?'<details><summary>六项专项结果 · '+g.parts.slice(5,11).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5,11).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.depth?.trend.alert?v.depth.trend.label:v.quality],['固定能力题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
 }
 
 function autoShelf(){

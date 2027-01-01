@@ -21,13 +21,15 @@ def snapshot(d):
     meter=counts if None not in counts and standards.version(d)==version and counts[0]<counts[1]<counts[2] else None
     return dict(id=d['id'],model=d['models'][0],p=d['protocol'],ts=d['epoch'],version=version,meter=meter,answers=routing.answers(dict(rows=rows)))
 
-def collect(db):
+def collect(db,include_reserved=False):
     groups={}
     for data, in db.execute("select data from reports where json_extract(data,'$.check')='enroll' order by rowid desc"):
         d=json.loads(data)
         if (d['state']!='已完成' or d['mode']!='真实调用' or d.get('bankDigest')!=bank.DIGEST
             or not 0<=time.time()-d['epoch']<72*3600):continue
+        if d.get('reservedBlind') and not include_reserved:continue
         a=snapshot(d)
+        if a:a.update(reserved=bool(d.get('reservedBlind')),imported=bool(d.get('transferred')))
         if a:groups.setdefault((a['p'],a['model']),[]).append(a)
     for rows in groups.values():rows.sort(key=lambda row:row['ts'],reverse=True)
     return groups

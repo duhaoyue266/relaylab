@@ -42,7 +42,7 @@ def plan(d,history):
     ref=TOKEN_BANK.get((p,model))
     d['standard']=dict(version=METHOD,reference=ref)
     recent=[old for old in history if old.get('standard',{}).get('version')==METHOD and
-            old.get('check')=='enroll' and old['mode']=='真实调用' and old['state']=='已完成' and
+            old.get('check')=='enroll' and not old.get('reservedBlind') and old['mode']=='真实调用' and old['state']=='已完成' and
             old['protocol']==p and old['models']==[model] and time.time()-old['epoch']<14*86400]
     recent.sort(key=lambda old:old['epoch'],reverse=True)
     if len(recent)>=2:

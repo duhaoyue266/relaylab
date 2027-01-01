@@ -130,15 +130,18 @@ def evidence(d):
             else via+' 入口' if via else '中转入口 · '+('、'.join(notes) if notes else '上游待核'))
     proof=d.get('proof',{})
     call=proof.get('call','abstain')
+    provisional=d.get('validationVersion') and d.get('mode')=='真实调用' and d['check']=='dual' and not proof.get('calibrated')
+    if provisional:call='abstain'
     dual=d['check']=='dual'
     identity={'consistent':'与参考行为一致','different':'行为偏离参考','mixed':'出现两类参考特征'}.get(call,'证据不足')
+    if provisional:identity='双参考未校准，暂不判定'
     if d['check'] in ('numeric','repeat','initial'):identity=proof.get('verdict','样本不足')
     if d['check']=='enroll':identity='已采集原厂参考' if d.get('enrolled') else '参考采集不完整'
     route=('疑似混合路由' if call=='mixed' else '返回版本变化，需复核' if len(ids)>1 else
            '本批未检出混合' if dual and call=='consistent' else '缺少可判双参考')
     aux=[r for r in rows if r.get('task')=='auxiliary' and valid(r)]
     agreement=sum(r['result']=='通过' for r in aux)
-    if call=='abstain' and len(aux)==6:identity='辅助指纹相符度 '+str(agreement)+'/6，待核'
+    if call=='abstain' and not provisional and len(aux)==6:identity='辅助指纹相符度 '+str(agreement)+'/6，待核'
     return dict(auxCount=len(aux),auxMatch=agreement,identity=identity,route=route,source=source,signals=dict(notes),versionCount=len(ids),aliases=aliases,
                 warning='入口与响应标记仅为线索，授权与账号池未核实',quality=quality,correct=correct,valid=len(usable),
                 loss=loss,gain=gain,down=down,call=call,reference=baseline and baseline['source'],

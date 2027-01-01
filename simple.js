@@ -194,7 +194,7 @@ function paint(){
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
  <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>'+receiptSummary(d):g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
  ${d.check&&d.state==='已完成'&&g.points!=null&&!d.captureOnly?'<button class="plain" onclick="sharePanel()">分享脱敏报告 ›</button>':''}
- <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':['special-1','special-2','depth-1','service-7'].includes(g.version)?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':['special-1','special-2','depth-1','service-7','validation-9'].includes(g.version)?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
 }
 function retryOne(){
  const model=current.models[0]
@@ -232,7 +232,7 @@ function demo(){
  pop('体验示例',`<p class="hint">离线模拟不使用你的密钥，不消耗渠道额度。</p><div class="toolbox"><button onclick="runForm('离线模拟')">正常交付 · 体验合格报告</button><button onclick="runForm('断流模拟')">流式中断 · 查看扣分原因</button><button onclick="runForm('掺水模拟')">混合路由 · 后段切换模型</button><button onclick="runForm('降智模拟')">能力下降 · 对照进阶题</button></div><p id="sendError"></p>`)
 }
 function toolbox(){
- const tools=[['chart','渠道质量档案','近 30 天表现、异常及历史','profilesPage()'],['shield','分享与接入','管理链接、API 令牌与 MCP','accessPanel()'],['chart','渠道排行榜','近 30 天真实测评','rankingPage()'],['box','私有题库','导入和管理业务断言','bankEditor()'],['shield','Gemini 原厂采集','采集原厂指纹与计量参考','captureGoogle()'],['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
+ const tools=[['shield','准确率与校准','原厂样本、盲测和玄石对照','validationPanel()'],['chart','渠道质量档案','近 30 天表现、异常及历史','profilesPage()'],['shield','分享与接入','管理链接、API 令牌与 MCP','accessPanel()'],['chart','渠道排行榜','近 30 天真实测评','rankingPage()'],['box','私有题库','导入和管理业务断言','bankEditor()'],['shield','Gemini 原厂采集','采集原厂指纹与计量参考','captureGoogle()'],['box','社区指纹库','查看内置型号、采样日期与协议','communityBank()'],['shield','原厂对照','比较同一批问题的回答','pairForm()'],['box','指纹基线','采集与复核参考模型','library()'],['lab','路由盲测','检查混合路由与行为偏离','routePage()'],['pulse','持续监控','查看可用性、延迟与告警','watches()'],['bill','计费审计','核对所选报告的用量和流水','current?bill():historyPage()'],['chart','批次对比','比较两次测评结果','compare()']]
  pop('专业工具','<div class="toolbox">'+tools.map(([i,a,b,c])=>`<button onclick="modal.close();markNav(2);${c}"><span class="tile">${icon(i)}</span><div>${a}<small>${b}</small></div><span class="end">›</span></button>`).join('')+'</div>')
 }
 async function refresh(id){
@@ -260,7 +260,7 @@ async function captureGoogle(){
  <label>Google AI Studio API Key<input id="gKey" autocomplete="off" type="password" placeholder="请输入原厂密钥"></label>
  <button id="gLoad">读取官方型号</button>
  <div id="gList" style="max-height:190px;overflow:auto"></div>
- <label>采集轮数<select id="gRounds"><option value="2">两轮 · 建立稳定参考</option><option value="1">一轮 · 补采或校准</option><option value="19">19 轮 · 独立校准（已有双参考的单型号）</option></select></label>
+ <label>采集轮数<select id="gRounds"><option value="2">两轮 · 建立稳定参考</option><option value="-1">一轮 · 仅追加盲测留出样本</option><option value="3">双型号各三轮 · 最后一轮留作盲测</option><option value="1">一轮 · 补采或校准</option><option value="19">19 轮 · 独立校准（已有双参考的单型号）</option></select></label>
  <p id="gBudget" class="price">每型号每轮 63 次调用，按原厂实际用量收费。</p>
  <p class="hint">每轮 60 道指纹题、3 次计量。双参考建立后，后续独立批次用于校准，至少需 19 轮有效样本。不会自动追加付费调用。</p>
  <p id="gError" role="alert"></p><button class="primary" disabled id="gStart">开始采集</button>`)
@@ -269,9 +269,9 @@ async function captureGoogle(){
  api('standards').then(x=>box.innerHTML=libraryTable(x)).catch(e=>box.textContent=e.message)
  const selected=()=>Array.from(area.querySelectorAll('input:checked'),n=>n.value)
  function update(){
-   const count=selected().length,n=count*Number(rounds.value)
-   go.disabled=!ticket||!count||count>4||(n>=19&&count!==1)||submitting||list.some(d=>['运行中','排队中'].includes(d.state))
-   budget.textContent=n>=19&&count>1?'批量校准仅可选择一个型号':count>4?'每次最多选择 4 个型号':n?'最多 '+n*63+' 次原厂请求，单次输出上限 1024 Token，串行约需至少 '+Math.ceil(3*(n*63-1)/60)+' 分钟，按原厂实际用量收费。':'每型号每轮 63 次调用，按原厂实际用量收费。'
+   const count=selected().length,n=count*Math.abs(Number(rounds.value))
+   go.disabled=(rounds.value==="3"&&count!==2)||!ticket||!count||count>4||(n>=19&&count!==1)||submitting||list.some(d=>['运行中','排队中'].includes(d.state))
+   budget.textContent=rounds.value==="3"&&count!==2?"留出盲测请选择两个不同型号":n>=19&&count>1?'批量校准仅可选择一个型号':count>4?'每次最多选择 4 个型号':n?'最多 '+n*63+' 次原厂请求，单次输出上限 1024 Token，串行约需至少 '+Math.ceil(3*(n*63-1)/60)+' 分钟，按原厂实际用量收费。':'每型号每轮 63 次调用，按原厂实际用量收费。'
  }
  key.oninput=()=>{stamp++;ticket='';area.replaceChildren();load.disabled=false;err.textContent='';update()}
  area.onchange=rounds.onchange=update
@@ -297,6 +297,7 @@ async function captureGoogle(){
  }
  go.onclick=async()=>{
    if(go.disabled)return
+   if(rounds.value==='3'&&!confirm('确认两个型号各采三轮，最多 378 次原厂请求？第三轮不参与训练。'))return
    if(rounds.value==='19'&&!confirm('确认执行最多 1197 次原厂请求？费用按 Google 实际调用收取。'))return
    go.disabled=true;submitting=true
    const payload={mode:'真实调用',auto:true,confirm:true,key:key.value.trim(),ticket,models:selected(),captureRounds:Number(rounds.value)}

@@ -12,6 +12,7 @@ def new_report(model,plan,url,mode,group,index,count,budget,prior):
     engine.configure(d,url,prior)
     engine.standards.plan(d,prior)
     d['version']='oneclick-7'
+    d['validationVersion']=1
     return d
 
 def prepare(selected,url,mode,prior,profile='auto'):

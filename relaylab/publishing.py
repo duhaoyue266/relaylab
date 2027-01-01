@@ -25,7 +25,7 @@ def profiles(reports,now=None):
     groups={}
     for d in reports:
         if not eligible(d) or d['mode']!='真实调用' or not d.get('channel') or not 0<=now-d.get('epoch',0)<30*86400:continue
-        key=(d['channel'],d['models'][0],d['protocol'],d.get('version'),d.get('acceptance',{}).get('profile','auto'),d.get('business',{}).get('id'),d.get('perf',{}).get('ladder',False),d.get('perf',{}).get('hours',0))
+        key=(d['channel'],d['models'][0],d['protocol'],'validation-9' if d.get('validationVersion') else d.get('version'),d.get('acceptance',{}).get('profile','auto'),d.get('business',{}).get('id'),d.get('perf',{}).get('ladder',False),d.get('perf',{}).get('hours',0))
         groups.setdefault(key,[]).append(d)
     results=[]
     for key,docs in groups.items():

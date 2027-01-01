@@ -5,8 +5,8 @@ COST=bank.SIZE+3
 GOOGLE=native.ROOT['gemini']
 
 def prepare(selected,url,rounds,index=None):
-    if url!=GOOGLE or type(rounds)!=int or rounds not in (1,2,19):raise ValueError()
-    if not 1<=len(selected)<=4:raise ValueError()
+    if url!=GOOGLE or type(rounds)!=int or rounds not in (1,2,19,3,-1):raise ValueError()
+    if not 1<=len(selected)<=4 or (rounds==3 and len(selected)!=2):raise ValueError()
     for model,opt,paths in selected:
         if not model.startswith('gemini-') or '/' in model or len(paths)!=1:raise ValueError()
         plan=paths[0][0]
@@ -15,9 +15,12 @@ def prepare(selected,url,rounds,index=None):
         if len(selected)!=1:raise ValueError()
         ref=(index or {}).get(('gemini',selected[0][0]),{})
         if not ref.get('profile',{}).get('eligible') or ref.get('calibration'):raise ValueError()
+    holdout=rounds==-1
+    if holdout:rounds=1
     group,jobs=queueing.prepare(selected*rounds,url,'真实调用',[])
     for i,(d,_) in enumerate(jobs):
         d.pop('depth',None)
+        if holdout or (rounds==3 and i>=4):d['reservedBlind']=True
         d.update(captureOnly=True,budget=COST,limit=3,version='capture-1',
                  name=f"{d['models'][0]} · 原厂采集 {1+i//len(selected)}/{rounds}")
         if rounds==19:
@@ -35,6 +38,7 @@ def annotate(d):
     token=' / '.join(str(x) if x!=None else '—' for x in counts)
     reasons=d.get('diagnostics',[])[:1] if not success else []
     info=f'有效指纹 {n}/{bank.SIZE} · 三档输入 {token}'
+    if d.get('reservedBlind'):info='盲测留出 · 不参与训练 · '+info
     if d.get('transferred'):info='管理员迁入 · '+info
     if not success and label=='未入库':info+=' · '+state+'，请检查有效题数和返回版本'
     if d.get('captureWarning'):reasons=[d['captureWarning']]

@@ -310,6 +310,9 @@ def apply(d,g):
         if any(x.get('result')=='越界仍返回答案' for x in rows.values()) and not any('越界参数' in reason for reason in caps):
             reasons.append('越界请求得到答案，缺有效对照')
             if label=='合格':label='待复核'
+    if d.get('validationVersion') and d.get('mode')=='真实调用' and d.get('check')=='dual' and not (d.get('proof') or {}).get('calibrated'):
+        reasons=[v for v in reasons if v!='双参考尚未通过独立校准']
+        reasons.insert(0,'双参考未校准，验真不计分')
     if cover<100:reasons.append(f'{100-cover:.2f} 分缺少证据，未折算')
-    g.update(version='service-7' if d.get('perf') else 'depth-1' if d.get('depth') else 'special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
+    g.update(version='validation-9' if d.get('perf') and d.get('validationVersion') and d.get('mode')=='真实调用' else 'service-7' if d.get('perf') else 'depth-1' if d.get('depth') else 'special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
     return g

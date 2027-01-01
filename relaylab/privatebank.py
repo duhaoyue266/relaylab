@@ -73,7 +73,7 @@ def board(reports,now=None):
     for d in reports:
         if not d.get('perf') or d.get('captureOnly') or d.get('mode')!='真实调用' or not 0<=now-d['epoch']<=30*86400:continue
         cfg=d['perf']
-        key=(d['models'][0],d['protocol'],d['acceptance']['profile'],cfg['ladder'],cfg['hours'],d.get('business',{}).get('id'))
+        key=(d['models'][0],d['protocol'],d['acceptance']['profile'],cfg['ladder'],cfg['hours'],d.get('business',{}).get('id'),d.get('validationVersion',0))
         groups.setdefault(key,{}).setdefault(d['channel'],[]).append(d)
     result=[]
     for key,channels in groups.items():
@@ -95,7 +95,7 @@ def board(reports,now=None):
             if item['complete']>=3:
                 prev=items[i-2] if i>1 else None
                 item['rank']=prev['rank'] if prev and (prev['rate'],prev['score'])==(item['rate'],item['score']) else i
-        result.append(dict(model=key[0],protocol=key[1],profile=key[2],ladder=key[3],hours=key[4],bank=key[5],items=items))
+        result.append(dict(model=key[0],protocol=key[1],profile=key[2],ladder=key[3],hours=key[4],bank=key[5],policy='校准版' if key[6] else '旧版',items=items))
     return result
 
 def register(app,db,active,reports):
