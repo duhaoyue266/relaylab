@@ -1,6 +1,6 @@
 """Resolve a bounded, same-origin plan for each selected model."""
 from urllib.parse import urlsplit
-from . import standards,native,community,enrollment,engine
+from . import depth,standards,native,community,enrollment,engine
 
 def declared(row):
     result=[]
@@ -39,7 +39,7 @@ def plan(root,model,p,refs):
         kind,base='numeric',{'id':standards.numeric(model,p)['model'],'maxTokens':2048}
     extra=6 if (p,model) in engine.secondary.DATA and kind!='enroll' else 0
     return dict(protocol=p,kind=kind,base=base.get('id'),tokens=base.get('maxTokens',1024),
-                normal=2048,limit=len(special.plan(p,model))+3+extra+{'initial':78,'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
+                normal=2048,limit=depth.STEPS+len(special.plan(p,model))+3+extra+{'initial':78,'repeat':78,'numeric':42,'enroll':78,'dual':78,'single':38,'none':18,'public':19}[kind]),base
 
 def bundle(root,model,p,hints,refs):
     plans=[plan(root,model,k,refs)[0] for k in candidates(root,model,p,hints)]

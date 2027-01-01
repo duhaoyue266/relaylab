@@ -17,6 +17,7 @@ def prepare(selected,url,rounds,index=None):
         if not ref.get('profile',{}).get('eligible') or ref.get('calibration'):raise ValueError()
     group,jobs=queueing.prepare(selected*rounds,url,'真实调用',[])
     for i,(d,_) in enumerate(jobs):
+        d.pop('depth',None)
         d.update(captureOnly=True,budget=COST,limit=3,version='capture-1',
                  name=f"{d['models'][0]} · 原厂采集 {1+i//len(selected)}/{rounds}")
         if rounds==19:

@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -235,6 +235,10 @@ async def run(d,url,key,event,base=None,stage=None):
                         d['phase']=t['title']
                         req,expected,stream=special.build(d,t['code'])
                         body=req['body']
+                    if kind=='depth':
+                        d['phase']='深度能力 · '+t['title']
+                        req,expected,digest=depth.build(d,t['index'])
+                        body=req['body']
                     for idx in range(t['steps']):
                         if d['rows'] and live:
                             try:await asyncio.wait_for(event.wait(),3)
@@ -245,6 +249,10 @@ async def run(d,url,key,event,base=None,stage=None):
                         if tool:expected='R'+secrets.token_hex(4)
                         r=dict(kind='生成',model=model,case=t['title'] if not idx else '工具回执',seed=seed,status=None,ttft=None,ms=None,usage={},result='发送中',time=datetime.now().isoformat())
                         r.update(task=kind,index=t.get('index'),protocol=p,attempt=len(d['rows'])+1)
+                        chain=kind=='depth' and t['index']==17 and idx<2
+                        if kind=='depth':
+                            r.update(kind='专项',question_hash=digest,seed=d['depth']['seed'],step=idx)
+                            if t['index']==17:r['case']=['并行查单','错误回执重查','合并有效数量'][idx]
                         if kind=='special':r.update(kind='专项',code=t['code'])
                         if kind in ('auxiliary','meter','numeric'):r['kind']='验真'
                         if kind=='ability':
@@ -265,9 +273,15 @@ async def run(d,url,key,event,base=None,stage=None):
                                     answer=json.dumps(expected) if isinstance(expected,dict) else expected
                                     if d['mode']=='降智模拟' and kind=='ability' and t['index']>=6:answer='?'
                                     resp=mock(p,answer,stream,tool,s.get('tool_arg_value'),d['mode']=='断流模拟')
+                                    if kind=='depth' and d['mode']=='降智模拟' and t['index'] in (0,1,2,4,7,11,12):
+                                        resp=mock(p,'9999',False,False,None,False)
+                                    if chain:resp=httpx.Response(200,json=workflow.fixture(d,idx))
                                     out,obj=await consume(resp,p,r,start)
                                     if d.get('check') and not r['usage']:
-                                        r['usage']=dict(prompt_tokens=40,completion_tokens=5,total_tokens=45,cached_tokens=0)
+                                        if p=='gemini':r['usage']=dict(promptTokenCount=40,candidatesTokenCount=5,totalTokenCount=45,cachedContentTokenCount=0)
+                                        elif p=='messages':r['usage']=dict(input_tokens=40,output_tokens=5,cache_read_input_tokens=0,cache_creation_input_tokens=0)
+                                        elif p=='responses':r['usage']=dict(input_tokens=40,output_tokens=5,total_tokens=45,cached_tokens=0)
+                                        else:r['usage']=dict(prompt_tokens=40,completion_tokens=5,total_tokens=45,cached_tokens=0)
                                     if kind=='meter':
                                         count=(80,257,729)[t['index']]
                                         if p=='gemini':r['usage']=dict(promptTokenCount=count,candidatesTokenCount=1,totalTokenCount=count+1,cachedContentTokenCount=0)
@@ -283,6 +297,11 @@ async def run(d,url,key,event,base=None,stage=None):
                                     r.setdefault('diagnosis','响应解析失败')
                                 if r['status']==200 and r.get('diagnosis'):
                                     r['result']='接口错误'
+                                elif r['status']==200 and kind=='depth':
+                                    if chain:
+                                        r['result']=workflow.advance(d,r,obj,body,idx)
+                                        if r['result'] not in ('通过','协议未完成'):r['assessed']=True
+                                    else:r['result']=depth.mark(d,r,out,expected)
                                 elif r['status']==200:
                                     if kind=='auxiliary':out['content']=engine.secondary.normalize(out.get('content') or '')
                                     r['result']=engine.standards.result(r,d,out) if kind in ('meter','numeric') else verify(p,r,out,obj,expected,tool,s.get('tool_arg_value'),stream,body)
@@ -299,6 +318,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         save(d)
                         if stage=='probe':return
                         fails=fails+1 if not engine.valid(r) and r['result'] not in ('已采样','无有效数字') else 0
+                        if kind=='depth' and r.get('assessed'):fails=0
                         if kind=='special' and r['status'] in (200,400,415,422) and not r.get('networkTimeout'):fails=0
                         if r.get('diagnosis') in diagnosis.BLOCK or fails>=3 or r['status'] in (401,403,429) or (r['status'] and 300<=r['status']<400):
                             d['state']='安全暂停';return
@@ -339,7 +359,7 @@ async def start(req:Request):
             asyncio.create_task(queueing.process(*args) if 'captureRounds' in x else limits.execute(queueing.process,*args,cfg))
             return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
-            check=dict(kind='dual',limit=81+len(special.plan('chat','demo-model')))
+            check=dict(kind='dual',limit=81+depth.STEPS+len(special.plan('chat','demo-model')))
             base=automatic.demo_base()
             x.update(protocol='chat',models='demo-model',url='')
         x['pack']='quick'
@@ -359,6 +379,7 @@ async def start(req:Request):
         engine.configure(d,url,prior)
         engine.standards.plan(d,[])
         acceptance.configure(d,'auto',{})
+        depth.setup(d,[])
     save(d)
     event=active[d['id']]=asyncio.Event()
     asyncio.create_task(run(d,url,key,event,base))

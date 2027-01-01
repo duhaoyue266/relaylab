@@ -180,8 +180,8 @@ def grade(d):
     if call in ('different','mixed'):caps.append(ev['route'] if call=='mixed' else ev['identity'])
     conflict=ev['auxCount']==6 and ev['auxMatch']<3
     if ev['versionCount']>1 or d.get('proof',{}).get('versionChange'):caps.append('版本变化待复核')
-    if ev['down']:caps.append(ev['quality'])
-    if ev['valid']>=9 and ev['correct']/ev['valid']<.7:caps.append('能力正确率低于 70%')
+    if ev['down'] and not d.get('depth'):caps.append(ev['quality'])
+    if ev['valid']>=9 and ev['correct']/ev['valid']<.7:caps.append('固定题正确率低于 70%' if d.get('depth') else '能力正确率低于 70%')
     if len(passed)<(total if d.get('acceptance') else total-1):caps.append('基础交付不足')
     if not any(r.get('task')=='stream' for r in passed):caps.append('流式未完成')
     if tool=='必测' and not any(r['case']=='工具回执' for r in passed):caps.append('工具未闭环')
@@ -192,6 +192,7 @@ def grade(d):
     score=min(raw,79) if caps else raw
     label='不合格' if score<80 else '合格' if known and d['check']=='dual' else '基础合格'
     reasons=caps.copy()
+    if d.get('depth') and ev['down']:reasons.append('单轮同题下降，待复验')
     if not known:reasons.append(ev['identity'] if d['check']=='enroll' else '身份未核实')
     if not d['check']=='dual':reasons.append(ev['route'])
     if conflict:

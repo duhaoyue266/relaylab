@@ -34,6 +34,30 @@ class Pipeline(unittest.TestCase):
         with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected outbound request')):
             asyncio.run(check())
 
+    def test_depth(self):
+        from relaylab import queueing,selection,depth
+        async def immediate(_):pass
+        async def check():
+            for p in native.ROOT:
+                for mode in ('离线模拟','降智模拟'):
+                    url='https://relay.invalid'
+                    model='demo-model'
+                    opt=selection.bundle(url,model,p,[],{})
+                    opt['limit']+=60
+                    group,jobs=queueing.prepare([(model,opt,[(dict(kind='dual',protocol=p),automatic.demo_base())])],url,mode,[],'tool')
+                    d=jobs[0][0]
+                    await queueing.process(group,jobs,url,'',asyncio.Event(),{},lambda _:None,desk.run)
+                    self.assertEqual(d['state'],'已完成',(p,d['rows'][-1]['result']))
+                    g=grade.integrated(d,grade.score(d))
+                    self.assertEqual(g['version'],'depth-1')
+                    self.assertEqual(len(g['evidence']['depth']['items']),depth.STEPS,p)
+                    self.assertEqual(g['evidence']['depth']['unsupported'],2 if mode=='降智模拟' else 0)
+                    self.assertEqual(g['label'],'合格' if mode=='离线模拟' else '不合格',(p,mode,g['reasons']))
+                    self.assertEqual(g['parts'][-1]['value'],3)
+                    if mode=='离线模拟':self.assertEqual(g['points'],95,p)
+        with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected network')):
+            asyncio.run(check())
+
     def test_google_capture(self):
         from relaylab import queueing,calibration,selection,enrollment,standards,transfer
         import sqlite3

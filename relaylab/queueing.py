@@ -1,7 +1,7 @@
 """A serial group of independent model reports, sharing only a stop event."""
 import asyncio,secrets,time
 from datetime import datetime
-from . import acceptance,diagnosis,engine,planner
+from . import depth,acceptance,diagnosis,engine,planner
 
 def new_report(model,plan,url,mode,group,index,count,budget,prior):
     pack=next(a for a in planner.list_packages() if a['key']=='quick')
@@ -21,6 +21,7 @@ def prepare(selected,url,mode,prior,profile='auto'):
         reports=[(new_report(model,plan,url,mode,group,idx,len(selected),opt['limit'],prior),base) for plan,base in paths]
         for report,_ in reports:
             acceptance.configure(report,profile,opt.get('claims',{}))
+            depth.setup(report,prior)
             if opt.get('missing'):report['missingModel']=opt['missing']
         d=reports[0][0]
         d['candidates']=[a['protocol'] for a,b in reports]
@@ -58,7 +59,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                 for j,(alt,base) in enumerate(paths):
                     if event.is_set():d['state']='已停止';break
                     if j:
-                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard','acceptance')})
+                        d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard','acceptance','depth')})
                         d['phase']='兼容性复测 · '+diagnosis.NAMES[d['protocol']]
                     before=len(d['rows'])
                     await run(d,url,key,event,base,stage='probe')

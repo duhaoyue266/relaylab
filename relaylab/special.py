@@ -282,6 +282,9 @@ def apply(d,g):
             if times:notes.append(f'首内容中位 {statistics.median(times):.0f} ms，最大 {max(times):.0f} ms')
             if len(codes)==3 and passed<2:caps.append('重复流式交付不足')
         parts.append(dict(name=name,max=weight,value=round(weight*(ratio or 0),2),included=ratio!=None,desc=' · '.join(notes)))
+    if d.get('depth') and not d.get('captureOnly'):
+        from . import depth
+        depth.adjust(d,g)
     cover=round(sum(x['max'] for x in parts if x['included']),2)
     raw=math.floor(sum(x['value'] for x in parts if x['included'])+.5)
     score=min(79,raw) if caps else raw
@@ -301,5 +304,5 @@ def apply(d,g):
             reasons.append('越界请求得到答案，缺有效对照')
             if label=='合格':label='待复核'
     if cover<100:reasons.append(f'{100-cover:.2f} 分缺少证据，未折算')
-    g.update(version='special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
+    g.update(version='depth-1' if d.get('depth') else 'special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
     return g
