@@ -59,7 +59,7 @@ def permit(body):
     guard=current.get()
     return not guard or guard.reserve(body)
 
-async def execute(process,group,jobs,url,key,event,active,save,run,cfg):
+async def execute(process,group,jobs,url,key,event,active,save,run,cfg,after=None):
     guard=Guard(cfg)
     token=current.set(guard)
     async def bounded(d,*args,**kwargs):
@@ -72,6 +72,7 @@ async def execute(process,group,jobs,url,key,event,active,save,run,cfg):
     try:
         async with asyncio.timeout(cfg['minutes']*60):
             await process(group,jobs,url,key,event,active,save,bounded)
+            if after and not event.is_set() and not guard.reason:after()
     except TimeoutError:
         guard.reason='整组时间预算已到'
         event.set()

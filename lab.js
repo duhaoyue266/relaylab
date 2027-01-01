@@ -126,10 +126,10 @@ async function watches(){
  ${data.map(w=>{
  const a=w.rows,n=a.length,active=w.state==='运行中'
  return `<section><div class="flex"><h2>${esc(w.model)}</h2>${badge(names[w.protocol])}${badge(w.live?'真实监控':'本地模拟')}${badge(w.state)}${badge(w.alarm?'异常中':n?'最近正常':'待采样',w.alarm)}
- <button class="end" onclick="labDetail('${w.id}',true)">查看证据</button>${active?`<button onclick="pauseWatch('${w.id}')">暂停</button>`:n<w.limit&&Date.now()/1000<w.expiry?`<button onclick="showLabForm('resume','${w.id}')">恢复</button>`:''}</div>
+ <button class="end" onclick="labDetail('${w.id}',true)">查看证据</button>${active?`<button onclick="pauseWatch('${w.id}')">暂停</button>`:!w.series&&n<w.limit&&Date.now()/1000<w.expiry?`<button onclick="showLabForm('resume','${w.id}')">恢复</button>`:''}</div>
  <p class="muted">${esc(w.host)} · 间隔 ${w.interval} 秒 · 阈值 ${w.threshold} 秒 · 截止 ${stamp(w.expiry)} · 下次 ${stamp(w.next)}</p>
  <div class="grid">${box('已采样',n+' / '+w.limit,'不自动重试')+box('正确率',pct(a.filter(ok).length,n),'短文本精确核对')+box('限时交付率',pct(a.filter(x=>ok(x)&&x.ms<=w.threshold*1000).length,n),'含失败与超时')+box('最近耗时',sec(a.at(-1)?.ms),'端到端')}</div>
- ${w.stream?streamSummary(w.streamStats):''}<div class="bars" style="height:72px">${a.map(x=>`<button title="#${x.seq} ${x.result} ${sec(x.ms)}" style="height:${100*x.ms/Math.max(1,...a.map(x=>x.ms))}%;background:${!ok(x)?'#de735f':x.ms>w.threshold*1000?'#daa941':'#008574'}"></button>`).join('')}</div>
+ ${w.summary?'<p class="hint">'+esc(seriesText(w.summary))+'</p>'+streamSummary(w.summary.latencyStats):''}${w.stream?streamSummary(w.streamStats):''}<div class="bars" style="height:72px">${a.map(x=>`<button title="#${x.seq} ${x.result} ${sec(x.ms)}" style="height:${100*x.ms/Math.max(1,...a.map(x=>x.ms))}%;background:${!ok(x)?'#de735f':x.ms>w.threshold*1000?'#daa941':'#008574'}"></button>`).join('')}</div>
  <p class="muted">${w.alerts.map(x=>esc(x.time.slice(11,19))+' #'+x.seq+' '+esc(x.message)).join('　 →　 ')||'暂无告警'}</p></section>`
  }).join('')||'<section>暂无监控计划。可先演练 3 次模拟请求，观察异常与恢复。</section>'}</div>`
  if(data.some(x=>x.state==='运行中'))labTimer=setTimeout(()=>{if(view==='watch')watches()},1500)

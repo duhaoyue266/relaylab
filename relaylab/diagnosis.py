@@ -55,6 +55,11 @@ async def error_info(resp,r):
     r['bodyType']='JSON' if 'json' in resp.headers.get('content-type','') else '非 JSON' if buf else '空响应'
     wait=resp.headers.get('retry-after','')
     if re.fullmatch('[0-9]{1,7}',wait):r['retryAfter']=int(wait)
+    elif wait:
+        from email.utils import parsedate_to_datetime
+        import time,math
+        try:r['retryAfter']=max(0,math.ceil(parsedate_to_datetime(wait).timestamp()-time.time()))
+        except (ValueError,TypeError,OverflowError,OSError):r['retryUnknown']=True
 
 def reason(r):
     if r.get('diagnosis'):return r['diagnosis']

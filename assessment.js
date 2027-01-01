@@ -1,5 +1,6 @@
 function assessmentRules(){
  pop('综合评分 · 证据与门槛',`<p>新版固定满分 100。验真与掺水 30，能力 12，业务交付 15，Token 计量 8，扣费 5。参数、缓存、长文、稳定性各 5，推理 6，多模态 4。</p>
+ <p>性能版在稳定性 5 分内合并串行、并发按时交付、可见正文速率（20 字符/秒达标）及恢复观测；持续监控达到 3 轮后参与评分，缓存至少 3 对有效读数才影响缓存分。报价单列，低价不能抵消质量问题。</p>
  <p>深度版将能力 12 分拆为固定题、动态推理、材料核验各 4 分。跨段推理从长文中分配 3 分，工具纠错从交付中分配 3 分。按实际适用项计算，不重复计分。</p>
  <p>动态题至少 6 道有效才判分，正确率低于一半、缺证据题至少两次数值作答、工具必测未闭环或固定题连续两轮比此前中位数少答对至少 3 道，最高 79 分。单轮波动仅提示复核。</p>
  <p>只累计已取得的证据，未核实项不折算、不算失败。单参考最多 18 分，无计量对照或读数不一致时字段质量最多 4 分。达到 80 分且双参考一致、没有关键异常才合格。证据不足时显示待复核。</p>
@@ -10,8 +11,8 @@ function assessmentRules(){
 }
 function auditFacts(d){
  const v=d.grade.evidence
- if(!v)return receiptFacts(d)
- return {...depthFacts(d),...receiptFacts(d),...Object.fromEntries(d.grade.parts.map(x=>['分项 · '+x.name,(x.included?x.value+' / '+x.max:'未核实')+' · '+x.desc])),
+ if(!v)return {...perfFacts(d),...receiptFacts(d)}
+ return {...perfFacts(d),...depthFacts(d),...receiptFacts(d),...Object.fromEntries(d.grade.parts.map(x=>['分项 · '+x.name,(x.included?x.value+' / '+x.max:'未核实')+' · '+x.desc])),
  '参考类型':({none:'无独立参考',public:'LogitPing 社区参考',single:'本机单参考',dual:'本机双参考',enroll:'直连采集',numeric:'AI-Infra-Guard 辅助分布',repeat:'同源稳定题',initial:'原厂首轮参考'})[d.check]+(d.mode.includes('模拟')?' · 模拟':''),
  '模型验真':v.identity,'掺水筛查':v.route,'上游线索':v.source,'授权范围':v.warning,
  ...(v.origin?{'接入入口':v.origin.entry,'供应方信号':v.origin.families.join('、')||'无','网关线索':v.origin.gateways.join('、')||'无','响应结构':JSON.stringify(v.origin.structures),'有追踪标记':v.origin.traced+' / '+v.origin.samples,'计量参考':v.meter.reference?.source||'没有匹配参考','短 / 中 / 长输入':v.meter.actual.map(t=>t??'—').join(' / '),'参考值':v.meter.reference?.counts.join(' / ')||'—','输入偏差':v.meter.delta.map(t=>t??'—').join(' / '),'计量结论':v.meter.label}:{}),
@@ -33,7 +34,7 @@ function assessmentSummary(d){
  const g=d.grade,v=g.evidence
  if(!v)return ''
  const short=s=>esc(s)
- return depthPanel(d)+receiptSummary(d)+(['special-1','special-2','depth-1'].includes(g.version)?'<details><summary>六项专项结果 · '+g.parts.slice(5,11).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5,11).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.depth?.trend.alert?v.depth.trend.label:v.quality],['固定能力题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
+ return depthPanel(d)+receiptSummary(d)+(['special-1','special-2','depth-1','service-7'].includes(g.version)?'<details><summary>六项专项结果 · '+g.parts.slice(5,11).filter(x=>x.included).length+' 项有评分依据</summary>'+g.parts.slice(5,11).map(x=>'<p><b>'+esc(x.name)+' · '+(x.included?x.value+' / '+x.max:'未核实')+'</b><br><small>'+esc(x.desc)+'</small></p>').join('')+'</details>':'')+'<div class="compactFacts">'+[['模型验真',v.identity],['掺水检测',v.route],['上游线索',v.source],['能力变化',v.depth?.trend.alert?v.depth.trend.label:v.quality],['固定能力题',v.correct+' / '+v.valid+' 道有效题正确'],['计量与扣费',(v.meter?.label||'计量 '+g.parts[3].value+'/10')+' · '+g.parts[4].desc]].map(([k,t])=>'<div><small>'+k+'</small><strong>'+short(t)+'</strong></div>').join('')+'</div>'
 }
 
 function autoShelf(){
@@ -66,10 +67,10 @@ function receiptFacts(d){
  }
  if(s){
    f['流式专项交付']=s.passed+' / '+s.total+' 通过，'+s.onTime+' 次按时，'+s.noText+' 次收到 200 未见正文，'+s.single+' 次仅一个正文片段'
-   for(const [key,name] of Object.entries({headerMs:'收到响应头',firstEventMs:'首个数据事件',ttft:'首个可见答案',maxGapMs:'最长分段间隔',ms:'完整耗时',charsPerSecond:'可见字符速率'})){
+   for(const [key,name] of Object.entries({headerMs:'收到响应头',firstEventMs:'首个数据事件',ttft:'首个可见答案',maxGapMs:'最长分段间隔',ms:'完整耗时',charsPerSecond:'可见字符速率',outputPerSec:'端到端输出速率'})){
      const v=s[key]
      if(!v)continue
-     const u=key==='charsPerSecond'?' 字符/秒':' ms'
+     const u=key==='charsPerSecond'?' 字符/秒':key==='outputPerSec'?' Token/s':' ms'
      f['流式 · '+name]='中位 '+v.median+u+'，最大 '+v.maximum+u+'（'+v.n+' 个样本）'+(v.p95==null?'':' · '+(v.n<100?'探索性 ':'')+'P95 '+v.p95+u)
    }
  }

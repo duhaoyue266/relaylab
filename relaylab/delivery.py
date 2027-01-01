@@ -75,7 +75,7 @@ def metrics(rows,seconds):
     result=dict(total=len(done),passed=len(good),onTime=sum(r.get('ms') is not None and r['ms']<=seconds*1000 for r in good),
                 noText=sum(r.get('status')==200 and r.get('ttft') is None for r in done),
                 single=sum(r.get('contentEvents')==1 for r in good))
-    for key in ('headerMs','firstEventMs','ttft','maxGapMs','ms','charsPerSecond'):
+    for key in ('headerMs','firstEventMs','ttft','maxGapMs','ms','charsPerSecond','outputPerSec'):
         values=[r[key] for r in good if r.get(key)!=None]
         if values:
             roll=stats.latency_summary(values)

@@ -58,6 +58,29 @@ class Pipeline(unittest.TestCase):
         with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected network')):
             asyncio.run(check())
 
+    def test_service(self):
+        from relaylab import performance,queueing,selection
+        async def immediate(_):pass
+        async def check():
+            for p in native.ROOT:
+                url='https://relay.invalid'
+                model='demo-model'
+                opt=selection.bundle(url,model,p,[],{})
+                group,jobs=queueing.prepare([(model,opt,[(dict(kind='none',protocol=p),None)])],url,'离线模拟',[])
+                d=jobs[0][0]
+                performance.configure(d,dict(ladder=True,hours=0),'测试')
+                await queueing.process(group,jobs,url,'',asyncio.Event(),{},desk.save,desk.run)
+                self.assertEqual(d['state'],'已完成')
+                g=grade.integrated(d,grade.score(d))
+                self.assertEqual(g['version'],'service-7')
+                self.assertLessEqual(len(d['rows']),d['budget'])
+                report=next(x for x in await desk.reports() if x['id']==d['id'])
+                s=report['performance']
+                self.assertEqual(s['base']['ok'],3)
+                self.assertEqual([x['ok'] for x in s['levels']],[1,2,4])
+        with patch('asyncio.sleep',immediate),patch.object(httpx.AsyncClient,'send',side_effect=AssertionError('unexpected network')):
+            asyncio.run(check())
+
     def test_google_capture(self):
         from relaylab import queueing,calibration,selection,enrollment,standards,transfer
         import sqlite3

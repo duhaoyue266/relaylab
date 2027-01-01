@@ -32,6 +32,10 @@ async def process(group,jobs,url,key,event,active,save,run):
     stop_all=False
     try:
         for i,(d,paths) in enumerate(jobs):
+            if isinstance(url,dict):
+                target,token=url[d['id']]
+                if i and target!=url[jobs[i-1][0]['id']][0]:stop_all=False
+            else:target,token=url,key
             if event.is_set() or stop_all:
                 d['state']='已取消' if event.is_set() else '前序采集未达标，未执行' if d.get('captureOnly') else '前序鉴权或额度异常，未执行'
                 save(d)
@@ -49,7 +53,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                         stop_all=True
                         continue
                     d['epoch']=time.time()
-                    await run(d,url,key,event,paths[0][1],stage='capture')
+                    await run(d,target,token,event,paths[0][1],stage='capture')
                     stop_all=d['state']!='已完成' or not d.get('enrolled')
                     if not stop_all and d.get('expectedVersion'):
                         if any(r.get('returned_hash')!=d['expectedVersion'] for r in d['rows'] if r.get('pair')):
@@ -62,7 +66,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                         d.update({k:alt[k] for k in ('protocol','rules','baseline','suiteSeed','check','plan','limit','origin','standard','acceptance','depth')})
                         d['phase']='兼容性复测 · '+diagnosis.NAMES[d['protocol']]
                     before=len(d['rows'])
-                    await run(d,url,key,event,base,stage='probe')
+                    await run(d,target,token,event,base,stage='probe')
                     if d['state']=='预算暂停':break
                     if len(d['rows'])==before:
                         d['state']='已停止' if event.is_set() else '执行异常'
@@ -71,7 +75,7 @@ async def process(group,jobs,url,key,event,active,save,run):
                     if engine.valid(r):
                         d['switched']=bool(j)
                         d['phase']='服务与用量检查'
-                        await run(d,url,key,event,base,stage='rest')
+                        await run(d,target,token,event,base,stage='rest')
                         break
                     r['kind']='兼容复测' if j else '首次试连'
                     r['diagnosis']=diagnosis.reason(r)
@@ -81,7 +85,15 @@ async def process(group,jobs,url,key,event,active,save,run):
                         break
                 if d['rows']:
                     last=d['rows'][-1]
-                    stop_all=last.get('status') in (401,402,429) or last.get('diagnosis') in ('额度不足','限流','认证失败','重定向已阻止')
+                    cfg=d.get('perf',{})
+                    if (cfg.get('ladder') and not cfg.get('recovery') and not event.is_set()
+                        and last.get('status')==429 and last.get('diagnosis')=='限流'):
+                        cfg['blocked']=True
+                        saved_state=d['state']
+                        d['state']='运行中'
+                        await run(d,target,token,event,base=None,stage='recovery')
+                        if d['state']=='运行中':d['state']='已停止' if event.is_set() else saved_state
+                    stop_all=d.get('perf',{}).get('blocked',False) or last.get('status') in (401,402,429) or last.get('diagnosis') in ('额度不足','限流','认证失败','重定向已阻止')
             except Exception:
                 d['state']='执行异常'
                 if d.get('captureOnly'):stop_all=True

@@ -61,7 +61,7 @@ def media(c,rng):
 def build(d,c):
     if c=='nested':return acceptance.nested(d)
     p,m=d['protocol'],d['models'][0]
-    rng=random.Random(d['id'])
+    rng=random.Random(d['group'] if d.get('perf',{}).get('paired') else d['id'])
     stream=c.startswith('run')
     expected='OK'
     prompt='Return OK only.'
@@ -86,6 +86,10 @@ def build(d,c):
         n=dict(short=16,medium=4096,long=16384)[c]
         pad=' '.join(rng.choices('river hill east paper book pen leaf stone cloud green'.split(),k=n))
         prompt=f'Alpha={keys[0]} {pad} Beta={keys[1]} {pad} Gamma={keys[2]}\nReturn Alpha Beta Gamma values in order, spaces only.'
+    if stream and d.get('perf'):
+        from . import performance
+        path,body,ans=performance.build(p,m,d['id'][:8]+c)
+        return dict(path=path,body=body),ans,True
     if stream:
         expected=' '.join(str(x) for x in range(1,21))
         prompt='List 1 through 20, separated by spaces only.'
@@ -285,6 +289,9 @@ def apply(d,g):
     if d.get('depth') and not d.get('captureOnly'):
         from . import depth
         depth.adjust(d,g)
+    if d.get('perf'):
+        from . import performance
+        performance.score(d,g)
     cover=round(sum(x['max'] for x in parts if x['included']),2)
     raw=math.floor(sum(x['value'] for x in parts if x['included'])+.5)
     score=min(79,raw) if caps else raw
@@ -304,5 +311,5 @@ def apply(d,g):
             reasons.append('越界请求得到答案，缺有效对照')
             if label=='合格':label='待复核'
     if cover<100:reasons.append(f'{100-cover:.2f} 分缺少证据，未折算')
-    g.update(version='depth-1' if d.get('depth') else 'special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
+    g.update(version='service-7' if d.get('perf') else 'depth-1' if d.get('depth') else 'special-2' if policy else 'special-1',points=score,coverage=cover,raw=raw,label=label,reasons=reasons)
     return g

@@ -46,6 +46,7 @@ function dashboard(d){
  <div class="flex"><label for="modelsInput">${icon('chart',16)} 测评模型</label><button type="button" id="retry" class="plain end" onclick="scheduleLookup(0)">刷新列表</button></div>
  <select id="modelsInput" disabled><option value="">填写地址和密钥后解锁</option></select>
  <div id="picks" class="flex" style="gap:5px;margin-top:7px;overflow-wrap:anywhere"></div><div id="errbox" role="alert"></div><div id="estimate" class="price">选择模型后显示请求上限。实际费用以渠道账单为准。</div>
+ ${serviceOptions()}
  <details style="margin:12px 0"><summary>验收要求与预算 · 可选</summary>
  <label>验收要求<select id="contract"><option value="auto">自动适配目录</option><option value="text">纯文本 · 跳过媒体和工具</option><option value="tool">工具业务 · 必须闭环及嵌套 JSON</option><option value="vision">视觉业务 · 必须识别图片</option></select></label>
  <label>必测型号（可选）<input id="requiredModel" maxlength="96" placeholder="目录缺失时记录，绝不调用目录外型号"></label>
@@ -115,7 +116,7 @@ function updateCost(){
  $('picks').innerHTML=chosen.map((v,i)=>`<button class="source" type="button" onclick="chosen.splice(${i},1);updateCost()" aria-label="移除 ${esc(v)}">${esc(v)} ×</button>`).join('')
  const amount=picked.reduce((s,x)=>s+x.limit,0)
  const msg=amount?'最多 '+amount+' 次请求，单次输出上限 '+Math.max(...picked.map(x=>Math.max(x.normal,x.tokens)))+' Tokens，按实际调用收费。每个模型含三档计量、缓存和深度题等专项，共约 10 万额外输入 Token，媒体另计，按模型分别出分。默认整组 90 分钟、200 万输入预留，可在下方调整。'+(picked.some(x=>x.kind==='numeric')?'含 24 次数字分布辅助采样。':'')+(picked.some(x=>x.kind==='enroll')?'含原厂指纹采集。':''):'选择模型后显示请求上限。实际费用以渠道账单为准。'
- $('estimate').textContent=msg
+ $('estimate').textContent=msg+(amount&&$('ladder')?.checked?' 每型号并发另加最多 8 次。':'')+(amount&&Number($('hours')?.value)?' 另有持续观察，启动前确认总量。':'')+([1,2].some(i=>$('peerUrl'+i)?.value)?' 其他渠道另计。':'')
  $('begin').textContent=chosen.length>1?'开始测评 · '+chosen.length+' 个模型':'开始测评'
  buttonState()
 }
@@ -131,8 +132,9 @@ async function runForm(mode){
    if(data.requiredModel&&choices.some(m=>m.id===data.requiredModel)&&!chosen.includes(data.requiredModel))throw Error('请先选中目录中的必测型号')
    data.limits={inputs:Number($('inputLimit').value),minutes:Number($('timeLimit').value),amount:$('cashLimit').value.trim(),input:$('capIn').value.trim(),output:$('capOut').value.trim(),currency:$('capCurrency').value}
  }
+ if(live&&!await servicePayload(data))return
  const x=await api('start',data)
- if(live&&$('key')){$('key').value='';$('httpOkay').checked=false;scheduleLookup()}
+ if(live&&$('key')){for(const i of [1,2])$('peerKey'+i).value='';$('key').value='';$('httpOkay').checked=false;scheduleLookup()}
  modal.close();view='simple';await refresh(x.id)
  if(innerWidth<=810)$('summary')?.scrollIntoView({behavior:'smooth',block:'start'})
  }catch(e){const el=$('sendError')||$('errbox');if(el)el.textContent=e.message}
@@ -181,13 +183,13 @@ function paint(){
  const advice=v==null?'':d.mode.includes('模拟')?'模拟 · 覆盖 '+(g.coverage??100)+'%':g.coverage!=null?'覆盖权重 '+g.coverage+'%':v<80?'建议暂缓接入':'可进入业务复测'
  const why=live?(d.phase||'正在检查')+' · '+d.rows.length+' / '+(d.budget||d.limit):v==null?(g.reasons?.[0]||'当前批次不评分'):(g.reasons.length?g.reasons.slice(0,2).join('，'):'')||'本轮各项检查均通过。'
  const group=d.group?list.filter(r=>r.group===d.group).sort((a,b)=>a.position-b.position):[]
- const tabs=d.captureOnly&&group.length?'<p class="hint">原厂采集 · '+group.filter(x=>x.grade.label==='已入库').length+' / '+group.length+' 轮已入库 · <button class="plain" onclick="captureGoogle()">查看基线库</button></p>':group.length>1?'<p class="hint">本组 '+group.length+' 个模型 · 合格 '+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
- $('summary').innerHTML=head+tabs+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
+ const tabs=d.captureOnly&&group.length?'<p class="hint">原厂采集 · '+group.filter(x=>x.grade.label==='已入库').length+' / '+group.length+' 轮已入库 · <button class="plain" onclick="captureGoogle()">查看基线库</button></p>':group.length>1?'<p class="hint">本组 '+group.length+(d.perf?.paired?' 个渠道 · 合格 ':' 个模型 · 合格 ')+group.filter(x=>x.grade.label==='合格').length+' · 不合格 '+group.filter(x=>x.grade.label==='不合格').length+' · 未出分 '+group.filter(x=>x.grade.points==null).length+' · 待核或旧版 '+group.filter(x=>x.grade.points!=null&&!['合格','不合格'].includes(x.grade.label)).length+'</p><div class="flex" style="gap:6px;flex-wrap:wrap;margin:12px 0">'+group.map(x=>`<button style="font-size:12px;overflow-wrap:anywhere" class="${d.id===x.id?'sel':''}" onclick="selectGrade(${list.indexOf(x)})">${esc(x.perf?.paired?x.perf.label:x.models[0])} · ${x.grade.points==null?x.grade.label:x.grade.points+' · '+x.grade.label}</button>`).join('')+'</div>':''
+ $('summary').innerHTML=head+tabs+perfPanel(d)+`<div class="judgment" style="--tone:${tone(g)}"><div class="ring"><svg viewBox="0 0 160 160"><circle cx="80" cy="80" r="70" fill="none" stroke="#ebeaf6" stroke-width="11"/><circle cx="80" cy="80" r="70" fill="none" stroke="var(--tone)" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="${value} 100"/></svg><b>${live?value+'%':v??'—'}</b><small>${live?'当前进度':v==null?d.captureOnly?'原厂采集':'未评分':g.legacy?'旧版折算分':g.label.startsWith('基础')?'基础分 / 100':'综合分 / 100'}</small></div>
  <div><span class="source">${esc(d.mode)}${d.mode.includes('模拟')?' · 仅演示':''}</span><h3>${g.label}</h3><p>${esc(why)}</p></div></div>
  <div class="meta"><b>${esc(d.name)}</b>　·　${d.date}</div>
  <div class="note">${d.switched?'兼容复测成功 · ':''}${esc(names[d.protocol])} ${d.group?' · '+d.position+'/'+d.groupSize:''}</div>
  <div style="padding:4px 0 10px">${g.detail?'<p class="hint">'+esc(g.detail)+'</p>'+receiptSummary(d):g.evidence?assessmentSummary(d):(g.parts||[]).map(a=>`<div class="scoreline"><span style="height:auto;background:none">${a.name}</span><span><em style="width:${pct(a.value,a.max)}"></em></span><b>${a.included===false?'未核实':a.name==='扣费核对'&&!d.settlements?'未核实':a.name==='掺水检测'&&d.check!=='dual'?'未核实':a.name==='模型真实性'&&(!d.proof||d.proof.call==='abstain')?'未核实':a.value+' / '+a.max}</b></div>`).join('')||'<p class="hint">'+esc(d.state)+' · '+d.rows.length+' / '+(d.budget||d.limit)+' 次请求</p>'}</div>
- <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':['special-1','special-2','depth-1'].includes(g.version)?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
+ <div class="flex bottomrow"><small>${v==null?d.captureOnly?'仅采集参考':'暂不计分':g.legacy?'旧版规则':['special-1','special-2','depth-1','service-7'].includes(g.version)?'80 分且关键项通过':'80 分合格'}${advice?" · "+advice:""}</small>${live||group.some(x=>['运行中','排队中'].includes(x.state))?'<button class="end" onclick="api(\'stop\',{})">停止本组</button>':'<button class="plain end" onclick="saveHtml()">'+icon('download',15)+'导出报告</button>'}${!live&&!d.captureOnly&&d.mode==='真实调用'&&d.models?.length===1?'<button class="plain" onclick="retryOne()">复测此型号</button>':''}<button onclick="fullReport()">查看详情 ${icon('arrow',15)}</button></div>`
 }
 function retryOne(){
  const model=current.models[0]
@@ -236,6 +238,7 @@ async function refresh(id){
  else if(view==='history')historyPage()
  else if(view==='report')render()
  if(list.some(d=>['运行中','排队中'].includes(d.state)))timer=setTimeout(()=>refresh(),800)
+ else if(current?.series?.state==='运行中')timer=setTimeout(()=>refresh(),60000)
 }
 refresh()
 

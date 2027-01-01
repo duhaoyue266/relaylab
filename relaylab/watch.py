@@ -1,10 +1,10 @@
 """Local bounded synthetic monitoring, no credentials on disk."""
-import asyncio,json,re,time,secrets
+import asyncio,contextvars,json,re,time,secrets
 from datetime import datetime
 from urllib.parse import urlsplit
 import httpx
 from fastapi import Request,HTTPException
-from . import native,delivery,acceptance
+from . import native,delivery,acceptance,performance
 from .transport import check_destination
 
 def now():return datetime.now().isoformat(timespec='seconds')
@@ -63,6 +63,7 @@ def register(app,db,active,consume,mock):
 
     async def worker(d,url,key,event):
         try:
+            if d.get('series'):return await performance.monitor(d,url,key,event,active,consume,save)
             while d['state']=='运行中':
                 if event.is_set():d['state']='已暂停';break
                 if time.time()>=d['expiry']:d['state']='已到期';break
@@ -89,6 +90,7 @@ def register(app,db,active,consume,mock):
     async def listing():
         rows=fetch()
         for d in rows:
+            if d.get('series'):d['summary']=performance.series_summary(d)
             if d.get('stream'):d['streamStats']=delivery.metrics(d['rows'],d['threshold'])
         return rows
 
@@ -107,7 +109,7 @@ def register(app,db,active,consume,mock):
         if workers:raise HTTPException(409,'请先暂停已有监控')
         if x.get('action')=='resume':
             d=next((v for v in fetch() if v['id']==x.get('id')),None)
-            if not d or d['live']!=live or len(d['rows'])>=d['limit'] or time.time()>=d['expiry'] or (live and d['host']!=url):
+            if not d or d.get('series') or d['live']!=live or len(d['rows'])>=d['limit'] or time.time()>=d['expiry'] or (live and d['host']!=url):
                 raise HTTPException(400,'检查原监控地址、额度与有效期')
             d['failures']=0
         else:
@@ -124,3 +126,23 @@ def register(app,db,active,consume,mock):
         asyncio.create_task(worker(d,url,key,event))
         return {'id':d['id']}
 
+    def launch(jobs,routes,store):
+        for d,_ in jobs:
+            cfg=d.get('perf',{})
+            if not cfg.get('hours') or d['state']!='已完成':continue
+            url,key=routes[d['id']]
+            w=performance.planned(d)
+            if cfg.get('blocked') or any(performance.blocked([r]) for r in d['rows']):
+                cfg['notice']='存在限流或授权异常，未启动持续监控'
+            elif len(workers)>=4:
+                cfg['notice']='已有 4 个监控，未追加'
+            elif not performance.reserve_series(d,w):
+                cfg['notice']='剩余预算不足以预留监控费用，未启动'
+            else:
+                w['host']=cfg['label']
+                save(w)
+                event=workers[w['id']]=asyncio.Event()
+                cfg['watch']=w['id']
+                asyncio.create_task(worker(w,url,key,event),context=contextvars.Context())
+            store(d)
+    return launch

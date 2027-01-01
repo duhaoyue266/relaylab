@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 import httpx,uvicorn
 from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import HTMLResponse,JSONResponse
-from relaylab import depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
+from relaylab import performance,depth,workflow,ledger,acceptance,limits,delivery,enrollment,calibration,special,access,native,grade,automatic,engine,diagnosis,queueing
 import os
 from relaylab import config as c,history,tasks,planner,protocols
 from relaylab.transport import check_destination
@@ -71,11 +71,15 @@ async def icon():
 
 @app.get('/')
 async def home():
-    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
+    return HTMLResponse((c.APP_ROOT/'desk.html').read_text(encoding='utf-8-sig').replace('<!--AUDIT-->',(c.APP_ROOT/'audit.js').read_text(encoding='utf-8-sig')).replace('<!--LAB-->',(c.APP_ROOT/'lab.js').read_text(encoding='utf-8-sig')).replace('<!--ROUTES-->',(c.APP_ROOT/'routes.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLEJS-->',(c.APP_ROOT/'simple.js').read_text(encoding='utf-8-sig')).replace('<!--SIMPLECSS-->',(c.APP_ROOT/'simple.css').read_text(encoding='utf-8-sig')).replace('<!--ASSESS-->',(c.APP_ROOT/'assessment.js').read_text(encoding='utf-8-sig')+'\n'+(c.APP_ROOT/'performance.js').read_text(encoding='utf-8-sig')).replace('<!--ADMIN-->', '<button class="plain" onclick="signOut()">退出登录</button>' if login else '').replace('OP_TOKEN',token).replace('APP_PREFIX',os.environ.get('RELAYLAB_PREFIX','')))
 @app.get('/reports')
 async def reports():
     out=[json.loads(x[0]) for x in db.execute('select data from reports order by rowid desc')]
+    series={w['report']:performance.series_summary(w) for raw, in db.execute("select data from watches where json_extract(data,'$.series')=1") for w in [json.loads(raw)]}
     for d in out:
+        if d.get('perf'):
+            d['performance']=performance.summarize(d)
+            if d['id'] in series:d['series']=series[d['id']]
         if d['version']=='pair-1':d['pairStats']=pair.stats(d)
         rows=[r for r in d['rows'] if r['kind']=='生成']
         d['grade']=grade.score(d)
@@ -87,6 +91,7 @@ async def reports():
         else:diagnosis.annotate(d)
         d['latency']=latency_summary([r['ms'] for r in rows if r['result']=='通过' and r['ms']!=None])
     delivery.annotate(out)
+    performance.compare(out)
     return out
 
 @app.post('/stop')
@@ -188,6 +193,9 @@ async def run(d,url,key,event,base=None,stage=None):
     live=d['mode']=='真实调用'
     try:
         async with httpx.AsyncClient(timeout=45,trust_env=False) as client:
+            if stage=='recovery':
+                await performance.ladder(d,url,key,event,save,consume,client)
+                return
             for model in d['models']:
                 fails=0
                 plan=d['plan'][:1] if stage=='probe' else d['plan'][1:] if stage=='rest' else d['plan']
@@ -315,6 +323,7 @@ async def run(d,url,key,event,base=None,stage=None):
                         except Exception:
                             r.update(result='连接或解析失败',diagnosis='响应解析失败' if r['status'] else '连接失败')
                         r['ms']=round((time.monotonic()-start)*1000,1)
+                        if r.get('code') in performance.SPEED:performance.speed(r,p)
                         save(d)
                         if stage=='probe':return
                         fails=fails+1 if not engine.valid(r) and r['result'] not in ('已采样','无有效数字') else 0
@@ -325,6 +334,9 @@ async def run(d,url,key,event,base=None,stage=None):
                         if r['result']!='通过':break
             if base and (d.get('captureOnly') or any(r['result']=='通过' for r in d['rows'])):
                 await automatic.inspect_batch(d,base,url,key,event,save,consume)
+            if d.get('perf',{}).get('ladder') and not event.is_set() and not d.get('probePaused') and not performance.blocked(d['rows']):
+                await performance.ladder(d,url,key,event,save,consume,client,None if live else mock)
+                d['perf']['blocked']=performance.blocked(d['rows'])
             d['state']='已停止' if event.is_set() else ('安全暂停' if d.get('probePaused') else '已完成')
     except Exception:d['state']='执行异常'
     finally:
@@ -352,11 +364,15 @@ async def start(req:Request):
             if 'captureRounds' in x:
                 try:group,jobs=calibration.prepare(selected,url,x['captureRounds'],enrollment.build(db) if x['captureRounds']==19 else None)
                 except ValueError:raise HTTPException(400,'请使用 Google 官方 Gemini 型号。批量校准仅支持一个已有未校准双参考的型号')
-            else:group,jobs=queueing.prepare(selected,url,mode,prior,profile)
+            else:
+                try:group,jobs,routes=performance.prepare(x,url,selected,prior,resolve_catalogue,profile,cfg)
+                except (ValueError,TypeError,AttributeError,KeyError,ArithmeticError):raise HTTPException(400,'请核对 HTTPS 渠道、独立密钥、监控授权和报价。横评只能选择一个共同型号。')
             for d,_ in reversed(jobs):save(d)
             event=active[group]=asyncio.Event()
-            args=(group,jobs,url,x['key'].strip(),event,active,save,run)
-            asyncio.create_task(queueing.process(*args) if 'captureRounds' in x else limits.execute(queueing.process,*args,cfg))
+            if 'captureRounds' in x:
+                asyncio.create_task(queueing.process(group,jobs,url,x['key'].strip(),event,active,save,run))
+            else:
+                asyncio.create_task(limits.execute(queueing.process,group,jobs,routes,None,event,active,save,run,cfg,lambda:launch_series(jobs,routes,save)))
             return dict(id=jobs[0][0]['id'],group=group,ids=[d['id'] for d,_ in jobs])
         else:
             check=dict(kind='dual',limit=81+depth.STEPS+len(special.plan('chat','demo-model')))
@@ -380,6 +396,7 @@ async def start(req:Request):
         engine.standards.plan(d,[])
         acceptance.configure(d,'auto',{})
         depth.setup(d,[])
+        performance.configure(d,dict(ladder=True,hours=0),'模拟')
     save(d)
     event=active[d['id']]=asyncio.Event()
     asyncio.create_task(run(d,url,key,event,base))
@@ -389,7 +406,7 @@ from relaylab import audit_api,pair
 audit_api.register(app,db,save,active,consume)
 from relaylab import reference,watch
 reference.register(app,db,active,consume)
-watch.register(app,db,active,consume,mock)
+launch_series=watch.register(app,db,active,consume,mock)
 from relaylab import routing
 routing.register(app,db,active,consume)
 
